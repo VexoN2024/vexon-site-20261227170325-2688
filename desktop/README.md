@@ -11,6 +11,7 @@ Mit Rust Stable lässt sich die Anwendung aus dem Repository-Stamm bauen:
 Die Windows-Version entsteht unter
 desktop/target/release/vexon-desktop.exe.
 
-Der KI-Chat verbindet sich mit OpenRouter. Dafür ist ein eigener API-Key
+Der KI-Chat verbindet sich mit Groq. Dafür ist ein eigener API-Key
 erforderlich. Die Spracheingabe hängt von der Unterstützung der Web Speech API
 im Browser ab. Das Modell läuft in der Cloud.
+

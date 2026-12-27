@@ -113,7 +113,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
   <div class="chat-top"><div class="panel-title">Vexon AI / Chat</div><span class="micro" id="modelBadge">Offline</span></div>
   <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
   <div class="chat-compose">
-   <div id="modelStatus" class="chat-status" role="status">Cloud-Chat über OpenRouter. Das kostenlose Modell wird beim Anbieter ausgeführt.</div><div id="keyPanel"><label for="apiKey">OpenRouter API-Key</label><input id="apiKey" type="password" autocomplete="off" placeholder="API-Key eingeben" style="width:100%;padding:8px;border:1px solid #344964;border-radius:8px;background:#0b1528;color:inherit"><p class="chat-hint"><a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">API-Key bei OpenRouter erstellen ↗</a>. Der Key bleibt nur während dieser Sitzung im Arbeitsspeicher.</p><div class="actions"><button id="loadModel" class="primary">Cloud verbinden</button></div></div><div class="actions"><button id="disconnect" hidden>Verbindung trennen</button></div><label for="prompt">Nachricht an Vexon</label>
+   <div id="modelStatus" class="chat-status" role="status">Cloud-Chat über Groq. Das offene Modell GPT-OSS 120B wird bei Groq ausgeführt.</div><div id="keyPanel"><label for="apiKey">Groq API-Key</label><input id="apiKey" type="password" autocomplete="off" placeholder="API-Key eingeben" style="width:100%;padding:8px;border:1px solid #344964;border-radius:8px;background:#0b1528;color:inherit"><p class="chat-hint"><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">API-Key bei Groq erstellen ↗</a>. Der Key bleibt nur während dieser Sitzung im Arbeitsspeicher.</p><div class="actions"><button id="loadModel" class="primary">Cloud verbinden</button></div></div><div class="actions"><button id="disconnect" hidden>Verbindung trennen</button></div><label for="prompt">Nachricht an Vexon</label>
    <textarea id="prompt" placeholder="Schreibe eine Nachricht …" maxlength="6000"></textarea>
    <div class="actions"><button id="voiceChat" type="button">🎙 Sprechen &amp; senden</button><button id="sendChat" class="primary" disabled>Senden ↑</button><button id="stopChat" hidden>Stoppen</button></div>
    <div class="chat-hint">Enter sendet · Shift + Enter für eine neue Zeile</div>
@@ -146,7 +146,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 <section class="panel"><div class="panel-title">04 / Gradient preview</div><div id="preview" class="swatch" role="img" aria-label="Gradientenvorschau"></div><label>Presets</label><div class="presets" id="presets"></div></section>
 <section class="panel"><div class="panel-title">05 / CSS output</div><textarea id="code" readonly aria-label="Generierter CSS-Code"></textarea><div class="actions"><button class="primary" id="copy">CSS kopieren</button><button id="download">Download</button></div><div id="message" class="status" role="status" aria-live="polite"></div></section>
 </div>
-</div><section id="settingsView" class="panel extra-panel" hidden><div class="panel-title">Voice settings</div><h2>Einstellungen</h2><label for="voiceLanguage">Sprache der Spracheingabe</label><select id="voiceLanguage"><option value="de-DE">Deutsch</option><option value="en-US">English</option><option value="en-GB">English (UK)</option><option value="fr-FR">Français</option><option value="es-ES">Español</option></select><p>Die Spracherkennung hängt vom Browser ab und kann dessen Online-Dienst verwenden. Erlaube den Mikrofonzugriff, wenn dein Browser fragt.</p><p>Der KI-Chat nutzt OpenRouter. Der API-Key wird nur für die aktuelle Sitzung im Browser gehalten.</p></section><section id="desktopView" class="panel extra-panel" hidden><div class="panel-title">Rust Desktop</div><h2>Vexon für Windows</h2><p>Die Rust-App startet dieselbe Vexon-Oberfläche im Standardbrowser. Die KI läuft bei OpenRouter in der Cloud.</p><p><a class="btn" href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/releases/download/v0.1.0/Vexon-Windows-x64.exe">Windows x64 herunterladen</a></p><p><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/tree/main/desktop">Rust-Quellcode ansehen</a></p></section></main>
+</div><section id="settingsView" class="panel extra-panel" hidden><div class="panel-title">Voice settings</div><h2>Einstellungen</h2><label for="voiceLanguage">Sprache der Spracheingabe</label><select id="voiceLanguage"><option value="de-DE">Deutsch</option><option value="en-US">English</option><option value="en-GB">English (UK)</option><option value="fr-FR">Français</option><option value="es-ES">Español</option></select><p>Die Spracherkennung hängt vom Browser ab und kann dessen Online-Dienst verwenden. Erlaube den Mikrofonzugriff, wenn dein Browser fragt.</p><p>Der KI-Chat nutzt Groq. Der API-Key wird nur für die aktuelle Sitzung im Browser gehalten.</p></section><section id="desktopView" class="panel extra-panel" hidden><div class="panel-title">Rust Desktop</div><h2>Vexon für Windows</h2><p>Die Rust-App startet dieselbe Vexon-Oberfläche im Standardbrowser. Die KI läuft bei Groq in der Cloud.</p><p><a class="btn" href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/releases/download/v0.2.0/Vexon-Windows-x64.exe">Windows x64 herunterladen</a></p><p><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/tree/main/desktop">Rust-Quellcode ansehen</a></p></section></main>
 <footer><span>VEXON / Personal developer project</span><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688">Source on GitHub ↗</a></footer>
 </div>
 <script>
@@ -319,10 +319,10 @@ $('deleteChat').onclick=()=>{
 };
 $('loadModel').onclick=()=>{
  const key=$('apiKey').value.trim();
- if(!key){$('modelStatus').textContent='Bitte deinen OpenRouter-API-Key eingeben.';return}
+ if(!key){$('modelStatus').textContent='Bitte deinen Groq-API-Key eingeben.';return}
  apiKey=key;$('apiKey').value='';$('keyPanel').hidden=true;$('disconnect').hidden=false;
  $('modelBadge').textContent='Cloud ready';
- $('modelStatus').textContent='OpenRouter ausgewählt. Nachrichten werden beim Senden an OpenRouter übertragen.';
+ $('modelStatus').textContent='Groq ausgewählt. Nachrichten werden beim Senden an Groq übertragen.';
  updateButtons();$('prompt').focus();
 };
 $('disconnect').onclick=()=>{
@@ -344,15 +344,15 @@ async function sendChat(){
  const body=$('chatLog').lastElementChild?.querySelector('.chat-text');
  if(body)body.textContent='Cloud-Antwort wird erstellt …';
  try{
-  const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+  const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
    method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
-   body:JSON.stringify({model:'openrouter/free',messages,stream:true,max_tokens:1024}),
+   body:JSON.stringify({model:'openai/gpt-oss-120b',messages,stream:true,max_completion_tokens:2048,reasoning_effort:'low'}),
    signal:controller.signal
   });
   if(!res.ok){
    if(res.status===401)throw Error('API-Key ungültig. Bitte neu verbinden.');
    if(res.status===429)throw Error('Anfragelimit erreicht. Versuche es später erneut.');
-   throw Error('OpenRouter meldet HTTP '+res.status+'.');
+   throw Error('Groq meldet HTTP '+res.status+'.');
   }
   if(!res.body)throw Error('Keine Antwort empfangen.');
   const reader=res.body.getReader(),decoder=new TextDecoder();let pending='',doneEvent=false;
@@ -410,7 +410,7 @@ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition
 $('voiceChat').onclick=()=>{
  if(voiceActive){recognition?.stop();return}
  if(!SpeechRecognition){$('modelStatus').textContent='Spracheingabe wird von diesem Browser nicht unterstützt. Versuche Chrome oder Edge.';return}
- if(!apiKey){$('modelStatus').textContent='Bitte zuerst OpenRouter verbinden.';return}
+ if(!apiKey){$('modelStatus').textContent='Bitte zuerst Groq verbinden.';return}
  if(generating)return;
  const r=new SpeechRecognition();recognition=r;r.lang=$('voiceLanguage').value;r.interimResults=true;r.continuous=false;
  const initial=$('prompt').value.trim();let finalText='',failed=false;
