@@ -1,122 +1,194 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Vexon Gradient Studio is a free browser-based CSS gradient editor for developers.">
-<title>Vexon · Gradient Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Vexon Interface – interaktives CSS-Gradientenstudio mit futuristischer Visualisierung.">
+<title>Vexon · Interface</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--bg:#100e18;--panel:#1b1826;--line:#373047;--muted:#b9b1cc;--accent:#bc9aff}
-body{margin:0;background:var(--bg);color:#f3efff;font:16px/1.55 system-ui,sans-serif}
-header,main,footer{max-width:1120px;margin:auto;padding:0 24px}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:24px;padding-bottom:24px;border-bottom:1px solid var(--line)}
-.brand{font-size:23px;font-weight:800;letter-spacing:-.05em;color:var(--accent)}
-a{color:var(--accent);text-underline-offset:3px}
-.intro{padding:42px 0 25px}.tag{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:clamp(38px,7vw,72px);line-height:1.04;letter-spacing:-.055em;margin:10px 0}
-h2{font-size:21px;margin:0 0 16px}p{color:var(--muted);margin:8px 0}
-.workspace{display:grid;grid-template-columns:310px minmax(0,1fr);gap:18px;align-items:start}
-.panel{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:20px;min-width:0}
-label{display:block;font-weight:600;margin:12px 0 6px}
+:root{color-scheme:dark;--cyan:#5eead4;--blue:#818cf8;--muted:#a3b5ce;--line:rgba(131,188,222,.24);--panel:rgba(12,21,39,.79)}
+html{min-height:100%;background:#101026}
+body{margin:0;min-height:100vh;color:#e4f2ff;font:15px/1.5 system-ui,Segoe UI,sans-serif;background:
+radial-gradient(ellipse at 50% 32%,rgba(20,184,166,.15),transparent 37%),
+radial-gradient(ellipse at 90% 65%,rgba(67,56,202,.29),transparent 48%),
+radial-gradient(ellipse at 8% 18%,rgba(36,79,115,.36),transparent 36%),
+radial-gradient(circle,#14b8a6 0%,#4338ca 50%,#171033 100%);
+background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.13) 4px 5px)}
+.backdrop{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;background-image:linear-gradient(rgba(139,209,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(139,209,255,.045) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(#000,rgba(0,0,0,.36))}
+.shell{position:relative;max-width:1440px;margin:auto;padding:20px 34px 32px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px solid var(--line);border-radius:16px;background:rgba(9,16,34,.78);padding:14px 20px;box-shadow:0 12px 40px #060b2344}
+.identity{display:flex;align-items:center;gap:13px}.emblem{width:42px;height:42px;display:grid;place-items:center;border:1px solid #6be4db;border-radius:12px;background:#12343e;box-shadow:0 0 20px #2dd4bf33}
+.brand{font-size:23px;font-weight:850;letter-spacing:.19em;line-height:1.1}.micro,.eyebrow,.panel-title,.metric-label{font:600 11px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.15em;text-transform:uppercase}
+.micro,.metric-label{color:var(--muted)}.eyebrow,.panel-title{color:var(--cyan)}
+.online{display:flex;align-items:center;gap:8px;color:var(--cyan);font:600 12px ui-monospace,monospace;letter-spacing:.08em}.dot{width:8px;height:8px;border-radius:50%;background:#5eead4;box-shadow:0 0 12px #5eead4}
+.clock{font:500 19px ui-monospace,Consolas,monospace;letter-spacing:.04em}
+.hero{display:flex;align-items:end;justify-content:space-between;gap:15px;margin:26px 0 18px}
+h1{font-size:clamp(34px,5.4vw,70px);letter-spacing:-.065em;line-height:1;margin:7px 0 5px;font-weight:780}p{margin:6px 0;color:var(--muted)}
+.workspace{display:grid;grid-template-columns:minmax(210px,270px) minmax(320px,1fr) minmax(210px,270px);gap:16px;align-items:stretch}
+.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:17px;box-shadow:0 18px 45px #05091e50;backdrop-filter:blur(16px);padding:18px;position:relative;overflow:hidden}
+.panel:before{content:"";position:absolute;top:0;left:16px;width:42px;height:2px;background:var(--cyan);box-shadow:0 0 12px #5eead4}
+.panel-title{display:flex;align-items:center;gap:9px;margin-bottom:16px}.panel-title:before{content:"";width:12px;height:1px;background:var(--cyan)}
+label{display:block;color:#cadbed;font-weight:600;margin:12px 0 6px;font-size:13px}
 input,select,button,textarea{font:inherit}
-select,textarea,input[type=number]{background:#12101c;color:inherit;border:1px solid #504761;border-radius:8px;padding:8px;width:100%}
-input[type=range]{width:100%;accent-color:var(--accent)}
-input[type=color]{width:44px;height:36px;border:0;background:transparent;padding:0;cursor:pointer}
-button{border:1px solid #514363;border-radius:9px;padding:8px 12px;background:#282135;color:inherit;cursor:pointer;font-weight:650}
-button:hover{background:#393048}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #c9adff;outline-offset:3px}
-.primary{background:#8550de;border-color:#a27af3;color:white}.primary:hover{background:#9863ef}
-.row{display:flex;gap:9px;align-items:center}.row>*{min-width:0}.stop{display:grid;grid-template-columns:44px 1fr 54px 32px;gap:7px;align-items:center;margin:10px 0}
-.stop input[type=number]{padding:5px;font-size:13px}.stop button{padding:5px}
-.preview{height:clamp(230px,36vw,395px);border-radius:12px;border:1px solid #514565;background:#6240c8}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-textarea{resize:vertical;font:14px/1.5 ui-monospace,Consolas,monospace;min-height:110px}
-.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.preset{padding:6px;text-align:left;background:#211b2e;font-size:13px}
-.chip{display:block;height:42px;border-radius:6px;margin-bottom:5px}
-.section{margin-top:18px}.note{font-size:13px;color:var(--muted)}
-footer{padding-top:30px;padding-bottom:30px;color:var(--muted)}
-@media(max-width:720px){.workspace{grid-template-columns:1fr}.presets{grid-template-columns:repeat(2,1fr)}header,main,footer{padding-left:16px;padding-right:16px}}
+select,textarea,input[type=number]{background:#0b1528;color:#e4f2ff;border:1px solid #344964;border-radius:8px;padding:8px;width:100%}
+input[type=range]{width:100%;accent-color:var(--cyan)}input[type=color]{width:42px;height:34px;background:transparent;border:0;padding:0;cursor:pointer}
+button{cursor:pointer;color:#dcecff;background:#14243a;border:1px solid #36506b;border-radius:9px;padding:9px 12px;font-weight:650}
+button:hover{background:#203650;border-color:#5eead4}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.primary{background:#155e63;border-color:#2dd4bf;color:#e9fffb}.stop{display:flex;align-items:center;gap:7px}.stop input[type=range]{min-width:0}.stop input[type=number]{width:52px;padding:5px;font-size:12px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+.core{padding:0;min-height:430px;display:flex;flex-direction:column;background:radial-gradient(circle at center,rgba(15,86,111,.32),rgba(7,15,34,.84) 64%);isolation:isolate}
+.core:after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#70cbe51a 1px,transparent 1px),linear-gradient(90deg,#70cbe51a 1px,transparent 1px);background-size:25px 25px;mask-image:radial-gradient(ellipse,#000,transparent 76%)}
+.core-head,.core-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:15px 17px;color:var(--muted);font:600 10px ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase}
+.core-head .panel-title{margin:0}.core canvas{width:100%;height:clamp(290px,34vw,440px);display:block;flex:1;min-height:0}
+.core-foot{border-top:1px solid var(--line)}.core-foot button{font-size:11px;padding:5px 9px}
+.metric{padding:11px 0;border-bottom:1px solid var(--line)}.metric:last-child{border:0}.metric-value{font:600 20px ui-monospace,Consolas,monospace;color:#d6fff7;margin-top:4px;overflow-wrap:anywhere}
+.bars{height:36px;display:flex;align-items:end;gap:3px;margin:10px 0}.bars i{display:block;flex:1;background:linear-gradient(#5eead4,#4338ca);border-radius:2px 2px 0 0;opacity:.85}
+.swatch{height:58px;border:1px solid #7891b4;border-radius:9px;margin-top:10px}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.preset{padding:5px;text-align:left;font-size:12px}.chip{height:42px;display:block;border-radius:5px;margin-bottom:5px}
+textarea{resize:vertical;min-height:100px;font:13px/1.55 ui-monospace,Consolas,monospace}
+footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:22px;color:var(--muted);font-size:12px}
+a{color:var(--cyan);text-underline-offset:3px}.status{font-size:12px;color:var(--cyan);min-height:18px}
+@media(max-width:1050px){.workspace{grid-template-columns:230px minmax(280px,1fr)}.telemetry{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.telemetry .panel-title{grid-column:1/-1;margin-bottom:0}.metric{border:0}}
+@media(max-width:700px){.shell{padding:12px}.workspace,.lower{grid-template-columns:1fr}.core{grid-row:1;min-height:330px}.core canvas{height:290px;flex:none}.telemetry{grid-template-columns:1fr 1fr}.hero{margin:20px 0 12px}.clock{font-size:14px}.online{display:none}.brand{font-size:18px}header{padding:10px}.presets{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header><span class="brand">Vexon / Studio</span><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688">Source on GitHub ↗</a></header>
+<div class="backdrop" aria-hidden="true"></div>
+<div class="shell">
+<header>
+ <div class="identity"><div class="emblem" aria-hidden="true"><svg width="29" height="29" viewBox="0 0 32 32" fill="none"><path d="M4 5L16 27 28 5M9 5l7 14 7-14" stroke="#5eead4" stroke-width="2.5" stroke-linejoin="round"/></svg></div><div><div class="brand">VEXON</div><div class="micro">Interface / 01</div></div></div>
+ <div class="online"><span class="dot"></span> SYSTEM READY</div><time id="clock" class="clock">--:--:--</time>
+</header>
+<section class="hero"><div><div class="eyebrow">Developer workspace</div><h1>Command Interface</h1><p>Interaktives Visualisierungssystem und CSS-Gradientenstudio.</p></div></section>
 <main>
-<section class="intro"><div class="tag">Developer tool · CSS</div><h1>Gradient Studio</h1><p>Design CSS gradients in your browser, preview changes instantly, and export ready-to-use styles.</p></section>
 <div class="workspace">
-<section class="panel" aria-label="Gradient controls">
-<h2>Gradient settings</h2>
-<label for="type">Gradient type</label><select id="type"><option value="linear">Linear</option><option value="radial">Radial</option></select>
-<div id="angleGroup"><label for="angle">Angle <span id="angleValue">135°</span></label><input id="angle" type="range" min="0" max="360" value="135"></div>
-<label>Color stops</label><div id="stops"></div>
-<div class="actions"><button id="add">Add stop</button><button id="reverse">Reverse</button></div>
-<p class="note">Adjust each color and its position from 0 to 100%.</p>
+<section class="panel">
+ <div class="panel-title">01 / Controls</div>
+ <label for="type">Gradienten-Typ</label><select id="type"><option value="linear">Linear</option><option value="radial">Radial</option></select>
+ <div id="angleGroup"><label for="angle">Winkel <span id="angleValue">135°</span></label><input id="angle" type="range" min="0" max="360" value="135"></div>
+ <label>Farbstopps</label><div id="stops"></div>
+ <div class="actions"><button id="add">+ Stop</button><button id="reverse">Umkehren</button></div>
+ <p>Farben und Positionen ändern die Vorschau sofort.</p>
 </section>
-<div>
-<section class="panel"><h2>Live preview</h2><div class="preview" id="preview" role="img" aria-label="Current CSS gradient preview"></div></section>
-<section class="panel section"><h2>CSS output</h2><textarea id="code" readonly aria-label="Generated CSS"></textarea>
-<div class="actions"><button class="primary" id="copy">Copy CSS</button><button id="download">Download .css</button></div><p id="message" class="note" role="status" aria-live="polite"></p></section>
+<section class="panel core">
+ <div class="core-head"><div class="panel-title">02 / Core visualizer</div><span>3D · LIVE</span></div>
+ <canvas id="orb" aria-label="Animierte räumliche Darstellung eines leuchtenden Drahtgitterkerns" role="img"></canvas>
+ <div class="core-foot"><span>Projection / vector field</span><button id="motion" type="button">Pause</button></div>
+</section>
+<section class="panel telemetry">
+ <div class="panel-title">03 / Telemetry</div>
+ <div class="metric"><div class="metric-label">Lokale Zeit</div><div class="metric-value" id="localTime">--:--</div></div>
+ <div class="metric"><div class="metric-label">Gradient mode</div><div class="metric-value" id="mode">LINEAR</div></div>
+ <div class="metric"><div class="metric-label">Color channels</div><div class="metric-value" id="count">02</div><div class="bars" id="bars" aria-hidden="true"></div></div>
+</section>
 </div>
+<div class="lower">
+<section class="panel"><div class="panel-title">04 / Gradient preview</div><div id="preview" class="swatch" role="img" aria-label="Gradientenvorschau"></div><label>Presets</label><div class="presets" id="presets"></div></section>
+<section class="panel"><div class="panel-title">05 / CSS output</div><textarea id="code" readonly aria-label="Generierter CSS-Code"></textarea><div class="actions"><button class="primary" id="copy">CSS kopieren</button><button id="download">Download</button></div><div id="message" class="status" role="status" aria-live="polite"></div></section>
 </div>
-<section class="panel section"><h2>Presets</h2><div class="presets" id="presets"></div></section>
-<section class="panel section"><h2>About the project</h2><p>Gradient Studio is a small, non-commercial web development project. It uses HTML, CSS and JavaScript to generate gradient declarations locally. No account or external service is needed to use the editor.</p></section>
 </main>
-<footer>Vexon · Personal development project · <a href="https://github.com/VexoN2024">GitHub profile</a></footer>
+<footer><span>VEXON / Personal developer project</span><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688">Source on GitHub ↗</a></footer>
+</div>
 <script>
 const $=id=>document.getElementById(id);
-let stops=[{color:'#8b5cf6',position:0},{color:'#ec4899',position:100}];
+let stops=[{color:'#14b8a6',position:0},{color:'#4338ca',position:50},{color:'#171033',position:100}];
 const presets=[
- ['Violet dusk','linear',135,['#8b5cf6','#ec4899']],
- ['Ocean','linear',120,['#0369a1','#22d3ee']],
- ['Sunset','linear',45,['#f97316','#facc15','#ef4444']],
- ['Aurora','radial',0,['#14b8a6','#4338ca','#171033']]
+ ['Jarvis','radial',0,['#14b8a6','#4338ca','#171033']],
+ ['Aurora','linear',120,['#0f766e','#67e8f9','#7c3aed']],
+ ['Violet','linear',135,['#9333ea','#ec4899','#312e81']],
+ ['Ocean','radial',0,['#38bdf8','#1d4ed8','#0f172a']]
 ];
+let coreColor='#5eead4';
 function render(){
  const type=$('type').value,angle=Number($('angle').value);
- const sorted=[...stops].sort((a,b)=>a.position-b.position);
- const parts=sorted.map(s=>s.color+' '+s.position+'%').join(', ');
+ const parts=[...stops].sort((a,b)=>a.position-b.position).map(s=>s.color+' '+s.position+'%').join(', ');
  const value=type==='linear'?'linear-gradient('+angle+'deg, '+parts+')':'radial-gradient(circle, '+parts+')';
- $('preview').style.background=value;
- $('code').value='.gradient {\n  background: '+value+';\n}';
+ $('preview').style.background=value;$('code').value='.gradient {\n  background: '+value+';\n}';
  $('angleValue').textContent=angle+'°';$('angleGroup').hidden=type!=='linear';
- $('add').disabled=stops.length>=5;
+ $('mode').textContent=type.toUpperCase();$('count').textContent=String(stops.length).padStart(2,'0');
+ $('add').disabled=stops.length>=5;coreColor=stops[0].color;
+ $('bars').replaceChildren(...Array.from({length:18},(_,i)=>{const e=document.createElement('i');e.style.height=(9+((i*17+stops.length*7)%27))+'px';return e}));
 }
 function controls(){
  $('stops').replaceChildren();
  stops.forEach((s,i)=>{
   const row=document.createElement('div');row.className='stop';
-  const color=document.createElement('input');color.type='color';color.value=s.color;color.setAttribute('aria-label','Color '+(i+1));
-  const range=document.createElement('input');range.type='range';range.min=0;range.max=100;range.value=s.position;range.setAttribute('aria-label','Position '+(i+1));
-  const number=document.createElement('input');number.type='number';number.min=0;number.max=100;number.value=s.position;number.setAttribute('aria-label','Position percentage '+(i+1));
-  const remove=document.createElement('button');remove.textContent='×';remove.disabled=stops.length<=2;remove.setAttribute('aria-label','Remove color '+(i+1));
-  color.oninput=()=>{s.color=color.value;render()};
-  range.oninput=()=>{s.position=Number(range.value);number.value=s.position;render()};
-  number.oninput=()=>{if(number.value==='')return;s.position=Math.max(0,Math.min(100,Number(number.value)));range.value=s.position;render()};
-  number.onchange=()=>number.value=s.position;
-  remove.onclick=()=>{stops.splice(i,1);controls();render()};
-  row.append(color,range,number,remove);$('stops').append(row);
+  const c=document.createElement('input');c.type='color';c.value=s.color;c.setAttribute('aria-label','Farbe '+(i+1));c.oninput=()=>{s.color=c.value;render()};
+  const r=document.createElement('input');r.type='range';r.min=0;r.max=100;r.value=s.position;r.setAttribute('aria-label','Position '+(i+1));
+  const n=document.createElement('input');n.type='number';n.min=0;n.max=100;n.value=s.position;n.setAttribute('aria-label','Position in Prozent '+(i+1));
+  r.oninput=()=>{s.position=Number(r.value);n.value=s.position;render()};
+  n.oninput=()=>{if(n.value==='')return;s.position=Math.max(0,Math.min(100,Number(n.value)));r.value=s.position;render()};
+  n.onchange=()=>n.value=s.position;
+  const b=document.createElement('button');b.textContent='×';b.disabled=stops.length<=2;b.setAttribute('aria-label','Farbe entfernen '+(i+1));b.onclick=()=>{stops.splice(i,1);controls();render()};
+  row.append(c,r,n,b);$('stops').append(row);
  });
 }
 $('type').onchange=render;$('angle').oninput=render;
-$('add').onclick=()=>{if(stops.length<5){stops.push({color:'#6366f1',position:50});controls();render()}};
+$('add').onclick=()=>{if(stops.length<5){stops.push({color:'#818cf8',position:50});controls();render()}};
 $('reverse').onclick=()=>{stops=stops.map(s=>({color:s.color,position:100-s.position})).reverse();controls();render()};
-$('copy').onclick=async()=>{
- try{await navigator.clipboard.writeText($('code').value);$('message').textContent='CSS copied.'}
- catch{$('code').focus();$('code').select();$('message').textContent='Select and copy the CSS with your keyboard.'}
-};
-$('download').onclick=()=>{
- const url=URL.createObjectURL(new Blob([$('code').value+'\n'],{type:'text/css'}));
- const a=document.createElement('a');a.href=url;a.download='vexon-gradient.css';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
-};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').value);$('message').textContent='CSS kopiert.'}catch{$('code').focus();$('code').select();$('message').textContent='CSS ist markiert. Strg+C zum Kopieren.'}};
+$('download').onclick=()=>{const u=URL.createObjectURL(new Blob([$('code').value+'\n'],{type:'text/css'}));const a=document.createElement('a');a.href=u;a.download='vexon-gradient.css';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};
 presets.forEach(([name,type,angle,colors])=>{
- const b=document.createElement('button');b.className='preset';
- const chip=document.createElement('span');chip.className='chip';chip.style.background=type+'-gradient('+(type==='linear'?angle+'deg':'circle')+', '+colors.join(', ')+')';
- b.append(chip,document.createTextNode(name));b.onclick=()=>{
-  $('type').value=type;$('angle').value=angle;
-  stops=colors.map((color,i)=>({color,position:Math.round(100*i/(colors.length-1))}));controls();render();
- };$('presets').append(b);
+ const b=document.createElement('button');b.className='preset';const chip=document.createElement('span');chip.className='chip';chip.style.background=type+'-gradient('+(type==='linear'?angle+'deg':'circle')+', '+colors.join(',')+')';
+ b.append(chip,document.createTextNode(name));b.onclick=()=>{$('type').value=type;$('angle').value=angle;stops=colors.map((color,i)=>({color,position:Math.round(100*i/(colors.length-1))}));controls();render()};$('presets').append(b);
 });
-controls();render();
+function clock(){const d=new Date();$('clock').textContent=d.toLocaleTimeString('de-DE',{hour12:false});$('localTime').textContent=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',hour12:false})}
+clock();setInterval(clock,1000);controls();render();
+// Project a rotating torus into a high-DPI canvas.
+const canvas=$('orb'),ctx=canvas.getContext('2d');
+let w=0,h=0,phase=0,previous=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){const box=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);w=box.width;h=box.height;canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);draw()}
+function line(points,color,width=1){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+function draw(){
+ if(!w||!h)return;
+ ctx.clearRect(0,0,w,h);
+ const cx=w/2,cy=h/2,R=Math.min(w,h)*.42;
+ const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.22);glow.addColorStop(0,'rgba(45,212,191,.23)');glow.addColorStop(.55,'rgba(59,130,246,.13)');glow.addColorStop(1,'rgba(67,56,202,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ for(let j=0;j<5;j++){
+  const r=R*(.52+j*.17);ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='rgba(125,211,252,'+(j===4?.38:.19)+')';ctx.lineWidth=1;ctx.stroke();
+ }
+ for(let i=0;i<120;i++){
+  const a=i*Math.PI/60,r=R*1.18,r2=r-(i%5===0?9:4);
+  line([[cx+Math.cos(a)*r,cy+Math.sin(a)*r],[cx+Math.cos(a)*r2,cy+Math.sin(a)*r2]],i%5===0?'#5eead4aa':'#7dd3fc44');
+ }
+ for(let j=0;j<3;j++){
+  ctx.beginPath();ctx.arc(cx,cy,R*(.72+j*.21),phase*.25+j*2.1,phase*.25+j*2.1+.65);
+  ctx.strokeStyle=j===1?'#a5b4fc':'#5eead4';ctx.lineWidth=2;ctx.shadowColor='#5eead4';ctx.shadowBlur=9;ctx.stroke();ctx.shadowBlur=0;
+ }
+ const rot=phase*.28,cr=Math.cos(rot),sr=Math.sin(rot),tilt=.72;
+ function project(u,v){
+  const rad=.61+.23*Math.cos(v);
+  let x=rad*Math.cos(u),y=rad*Math.sin(u),z=.23*Math.sin(v);
+  const xx=x*cr-z*sr,zz=x*sr+z*cr;
+  const yy=y*Math.cos(tilt)-zz*Math.sin(tilt),zzz=y*Math.sin(tilt)+zz*Math.cos(tilt);
+  const scale=R*1.02/(1+zzz*.19);
+  return [cx+xx*scale,cy+yy*scale,zzz];
+ }
+ ctx.shadowColor=coreColor;ctx.shadowBlur=5;
+ for(let i=0;i<42;i++){
+  const u=i*Math.PI*2/42,pts=[];
+  for(let j=0;j<=32;j++)pts.push(project(u,j*Math.PI*2/32));
+  line(pts,'rgba(94,234,212,.48)',.75);
+ }
+ for(let j=0;j<16;j++){
+  const v=j*Math.PI*2/16,pts=[];
+  for(let i=0;i<=72;i++)pts.push(project(i*Math.PI*2/72,v));
+  line(pts,'rgba(129,140,248,.62)',.8);
+ }
+ ctx.shadowBlur=0;
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6+phase*.18,x=cx+Math.cos(a)*R*.91,y=cy+Math.sin(a)*R*.91;
+  ctx.beginPath();ctx.arc(x,y,i%3===0?2.7:1.5,0,Math.PI*2);ctx.fillStyle='#b9fff4';ctx.fill();
+ }
+}
+function frame(t){if(!previous)previous=t;const dt=Math.min(50,t-previous);previous=t;if(playing&&!document.hidden){phase+=dt*.001;draw()}requestAnimationFrame(frame)}
+$('motion').textContent=playing?'Pause':'Start';
+$('motion').onclick=()=>{playing=!playing;$('motion').textContent=playing?'Pause':'Start';draw()};
+new ResizeObserver(resize).observe(canvas);resize();requestAnimationFrame(frame);
 </script>
 </body>
 </html>
