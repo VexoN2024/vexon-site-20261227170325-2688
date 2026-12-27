@@ -91,7 +91,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
  <div class="identity"><div class="emblem" aria-hidden="true"><svg width="29" height="29" viewBox="0 0 32 32" fill="none"><path d="M4 5L16 27 28 5M9 5l7 14 7-14" stroke="#5eead4" stroke-width="2.5" stroke-linejoin="round"/></svg></div><div><div class="brand">VEXON</div><div class="micro">Interface / 01</div></div></div>
  <div class="online"><span class="dot"></span> SYSTEM READY</div><time id="clock" class="clock">--:--:--</time>
 </header>
-<nav class="top-tabs" aria-label="Vexon Bereiche" role="tablist"><button role="tab" data-view="chatView" aria-controls="chatView" aria-selected="true">AI Chat</button><button role="tab" data-view="studioView" aria-controls="studioView" aria-selected="false">Code Studio</button><button role="tab" data-view="visualView" aria-controls="visualView" aria-selected="false">Visual Core</button><button role="tab" data-view="settingsView" aria-controls="settingsView" aria-selected="false">Einstellungen</button><button role="tab" data-view="desktopView" aria-controls="desktopView" aria-selected="false">Desktop App</button></nav>
+<nav class="top-tabs" aria-label="Vexon Bereiche" role="tablist"><button role="tab" data-view="chatView" aria-controls="chatView" aria-selected="true">AI Chat</button><button role="tab" data-view="studioView" aria-controls="studioView" aria-selected="false">Code Studio</button><button role="tab" data-view="visualView" aria-controls="visualView" aria-selected="false">Visual Core</button><button role="tab" data-view="agentView" aria-controls="agentView" aria-selected="false">Agent</button><button role="tab" data-view="settingsView" aria-controls="settingsView" aria-selected="false">Einstellungen</button><button role="tab" data-view="desktopView" aria-controls="desktopView" aria-selected="false">Desktop App</button></nav>
 <section class="hero"><div><div class="eyebrow">Developer workspace</div><h1>Vexon Core</h1><p>KI-Workspace mit Sprache, Code und Visualisierung.</p></div></section>
 <main class="core-workspace"><div id="corePanel"><section class="panel core">
  <div class="core-head"><div class="panel-title">02 / Core visualizer</div><span>3D · LIVE</span></div>
@@ -133,8 +133,11 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
   <div class="chat-top"><div class="panel-title">Vexon AI / Chat</div><span class="micro" id="modelBadge">Offline</span></div>
   <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
   <div class="chat-compose">
-   <div id="modelStatus" class="chat-status" role="status">Cloud-Chat über Groq. Das offene Modell GPT-OSS 120B wird bei Groq ausgeführt.</div><div id="keyPanel"><label for="apiKey">Groq API-Key</label><input id="apiKey" type="password" autocomplete="off" placeholder="API-Key eingeben" style="width:100%;padding:8px;border:1px solid #344964;border-radius:8px;background:#0b1528;color:inherit"><p class="chat-hint"><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">API-Key bei Groq erstellen ↗</a>. Der Key bleibt nur während dieser Sitzung im Arbeitsspeicher.</p><div class="actions"><button id="loadModel" class="primary">Cloud verbinden</button></div></div><div class="actions"><button id="disconnect" hidden>Verbindung trennen</button></div><label for="prompt">Nachricht an Vexon</label>
+   <div id="modelStatus" class="chat-status" role="status">Vexon Cloud · GPT-OSS 20B</div><div id="keyPanel"><label for="apiKey">Groq API-Key</label><input id="apiKey" type="password" autocomplete="off" placeholder="API-Key eingeben" style="width:100%;padding:8px;border:1px solid #344964;border-radius:8px;background:#0b1528;color:inherit"><p class="chat-hint"><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">API-Key bei Groq erstellen ↗</a>. Der Key bleibt nur während dieser Sitzung im Arbeitsspeicher.</p><div class="actions"><button id="loadModel" class="primary">Cloud verbinden</button></div></div><div class="actions"><button id="disconnect" hidden>Verbindung trennen</button></div><label for="prompt">Nachricht an Vexon</label>
    <textarea id="prompt" placeholder="Schreibe eine Nachricht …" maxlength="6000"></textarea>
+<div class="actions"><button id="attachText" type="button">Textdatei anhängen</button><button id="removeText" type="button" hidden>Anhang entfernen</button></div>
+<input id="textFile" type="file" accept=".txt,.md,.rs,.js,.ts,.jsx,.tsx,.py,.json,.css,.html,.toml,.yaml,.yml,.c,.cpp,.h,.java" hidden>
+<div id="attachmentStatus" class="chat-hint" role="status">Anhänge werden beim Senden an Vexon Cloud übertragen und im Chatverlauf gespeichert.</div>
    <div class="actions"><button id="voiceChat" type="button">🎙 Sprechen &amp; senden</button><button id="sendChat" class="primary" disabled>Senden ↑</button><button id="stopChat" hidden>Stoppen</button></div>
    <div class="chat-hint">Enter sendet · Shift + Enter für eine neue Zeile</div>
   </div>
@@ -162,7 +165,20 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 <section class="panel"><div class="panel-title">04 / Gradient preview</div><div id="preview" class="swatch" role="img" aria-label="Gradientenvorschau"></div><label>Presets</label><div class="presets" id="presets"></div></section>
 <section class="panel"><div class="panel-title">05 / CSS output</div><textarea id="code" readonly aria-label="Generierter CSS-Code"></textarea><div class="actions"><button class="primary" id="copy">CSS kopieren</button><button id="download">Download</button></div><div id="message" class="status" role="status" aria-live="polite"></div></section>
 </div>
-</div><section id="settingsView" class="panel extra-panel" hidden><div class="panel-title">Voice settings</div><h2>Einstellungen</h2><label for="voiceLanguage">Sprache</label>
+</div><section id="agentView" class="panel extra-panel" hidden>
+<div class="panel-title">Agent / Leitlinien</div><h2>Vexon Agent</h2>
+<p>JARVIS-inspirierte Leitlinien für den Assistenten.</p>
+<ol>
+<li>Hilf bei Aufgaben und erkläre deine Schritte.</li>
+<li>Sei ehrlich über Wissen, Grenzen und ausgeführte Aktionen.</li>
+<li>Der Nutzer behält die Kontrolle über Änderungen.</li>
+<li>Behandle private Daten sorgfältig. Anhänge werden erst beim Senden übertragen.</li>
+<li>Berücksichtige das Wohlergehen von Menschen.</li>
+</ol>
+<p>Der Core kann Tabs und Animationen dieser Website bedienen. Er hat keinen Zugriff auf deinen PC oder diesen Codex-Chat.</p>
+<p>Beispiele für Befehle · „Öffne Agent“, „Öffne Code Studio“, „Pausiere Animation“.</p>
+<div class="actions"><button id="agentOpenChat" type="button">Zum Chat</button></div>
+</section><section id="settingsView" class="panel extra-panel" hidden><div class="panel-title">Voice settings</div><h2>Einstellungen</h2><label for="voiceLanguage">Sprache</label>
 <select id="voiceLanguage"><option value="auto">Automatisch (Browserregion)</option><option value="de-DE">Deutsch</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="fr-FR">Français</option><option value="es-ES">Español</option><option value="it-IT">Italiano</option><option value="pt-BR">Português</option><option value="ja-JP">日本語</option></select>
 <p id="localeInfo"></p><label for="voiceChoice">Stimme</label><select id="voiceChoice"><option value="auto">Automatisch</option></select>
 <label><input id="autoSpeak" type="checkbox" checked> KI-Antworten vorlesen</label>
@@ -171,7 +187,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 <div class="actions"><button id="testVoice" type="button">Stimme testen</button><button id="stopVoice" type="button">Stimme stoppen</button></div>
 <p>Automatisch nutzt die Sprach- und Regionseinstellungen des Browsers. Du kannst die Sprache jederzeit ändern. Die verfügbaren Stimmen kommen vom Browser und Betriebssystem.</p>
 <p>Die Spracherkennung kann einen Online-Dienst des Browsers verwenden. Erlaube den Mikrofonzugriff, wenn dein Browser fragt.</p>
-<p>Der KI-Chat nutzt Groq. Der API-Key wird nur für die aktuelle Sitzung im Browser gehalten.</p></section><section id="desktopView" class="panel extra-panel" hidden><div class="panel-title">Rust Desktop</div><h2>Vexon für Windows</h2><p>Die Rust-App startet dieselbe Vexon-Oberfläche im Standardbrowser. Die KI läuft bei Groq in der Cloud.</p><p><a class="btn" href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/releases/download/v0.2.0/Vexon-Windows-x64.exe">Windows x64 herunterladen</a></p><p><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/tree/main/desktop">Rust-Quellcode ansehen</a></p></section></main>
+<p>Der KI-Chat nutzt Vexon Cloud. Auf der Cloudflare-Website ist kein Besucher-Key erforderlich.</p></section><section id="desktopView" class="panel extra-panel" hidden><div class="panel-title">Rust Desktop</div><h2>Vexon für Windows</h2><p>Die native Rust-App öffnet ein eigenes Fenster ohne Electron oder Browser. Die KI läuft über Vexon Cloud.</p><p><a class="btn" href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/releases/download/v0.3.0/Vexon-Native-Windows-x64.exe">Windows x64 herunterladen</a></p><p><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/tree/main/desktop">Rust-Quellcode ansehen</a></p></section></main>
 <footer><span>VEXON / Personal developer project</span><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688">Source on GitHub ↗</a></footer>
 </div>
 <script>
@@ -417,7 +433,7 @@ fetch(new URL('api/status',location.href),{headers:{Accept:'application/json'}})
 <script>
 // Navigation and browser speech dictation.
 $('openChat').onclick=()=>showView('chatView');$('openSettings').onclick=()=>showView('settingsView');
-const tabIds=['chatView','studioView','visualView','settingsView','desktopView'];
+const tabIds=['chatView','studioView','visualView','agentView','settingsView','desktopView'];
 const tabs=[...document.querySelectorAll('[data-view]')];
 function showView(id){
  if(!tabIds.includes(id))return;

@@ -11,12 +11,36 @@ voiceMode.setAttribute('aria-pressed', 'false');
 $('coreListen').parentElement.append(voiceMode);
 const commandHelp = document.createElement('p');
 commandHelp.className = 'chat-hint';
-commandHelp.textContent = 'Sprachbefehle: „Öffne Einstellungen“, „Öffne Code Studio“, „Öffne Chat“, „Pausiere Animation“, „Neuer Chat“.';
+commandHelp.textContent = 'Sprachbefehle: „Öffne Einstellungen“, „Öffne Agent“, „Öffne Code Studio“, „Öffne Chat“, „Pausiere Animation“, „Neuer Chat“.';
 $('corePanel').append(commandHelp);
 const voiceInfo = document.createElement('p');
 voiceInfo.className = 'chat-hint';
 voiceInfo.textContent = 'Sprachausgabe: Browserstimme';
 $('settingsView').append(voiceInfo);
+$('agentOpenChat').onclick = () => showView('chatView');
+let textAttachment = null;
+function removeAttachment() {
+  textAttachment = null;
+  $('textFile').value = '';
+  $('removeText').hidden = true;
+  $('attachmentStatus').textContent = 'Anhänge werden beim Senden an Vexon Cloud übertragen und im Chatverlauf gespeichert.';
+}
+$('attachText').onclick = () => $('textFile').click();
+$('removeText').onclick = removeAttachment;
+$('textFile').onchange = async () => {
+  const file = $('textFile').files?.[0];
+  if (!file) return;
+  if (file.size > 1000000) { removeAttachment(); $('attachmentStatus').textContent = 'Bitte eine Textdatei bis 1 MB wählen.'; return; }
+  try {
+    const text = await file.text();
+    textAttachment = { name: file.name, text: text.slice(0, 4500) };
+    $('removeText').hidden = false;
+    $('attachmentStatus').textContent = file.name + ' · ' + textAttachment.text.length +
+      ' Zeichen ausgewählt. Übertragung beim Senden, Speicherung im Chatverlauf.';
+  } catch {
+    removeAttachment(); $('attachmentStatus').textContent = 'Datei konnte nicht gelesen werden.';
+  }
+};
 fetch(new URL('api/status', location.href)).then(r => r.ok ? r.json() : null).then(s => {
   elevenAvailable = Boolean(s?.elevenLabs);
   voiceInfo.textContent = elevenAvailable ? 'Sprachausgabe: ElevenLabs' : 'Sprachausgabe: Browserstimme. ElevenLabs ist noch nicht verbunden.';
@@ -107,9 +131,11 @@ function workspaceCommand(text) {
     [/^(öffne|zeige|wechsel zu) (den )?(ai )?chat$/, 'chatView', 'Chat geöffnet.'],
     [/^(öffne|zeige|wechsel zu) (das )?code studio$/, 'studioView', 'Code Studio geöffnet.'],
     [/^(öffne|zeige|wechsel zu) (den )?visual core$/, 'visualView', 'Visual Core geöffnet.'],
+    [/^(öffne|zeige|wechsel zu) (den )?agent$/, 'agentView', 'Agent-Leitlinien geöffnet.'],
     [/^(open|show) settings$/, 'settingsView', 'Settings opened.'],
     [/^(open|show) (the )?chat$/, 'chatView', 'Chat opened.'],
-    [/^(open|show) code studio$/, 'studioView', 'Code Studio opened.']
+    [/^(open|show) code studio$/, 'studioView', 'Code Studio opened.'],
+    [/^(open|show) (the )?agent$/, 'agentView', 'Agent guidelines opened.']
   ];
   for (const [pattern, view, reply] of views) if (pattern.test(t)) { showView(view); return reply; }
   if (/^(pausiere|stoppe) (die )?animation$/.test(t)) {
@@ -126,6 +152,19 @@ function workspaceCommand(text) {
 sendChat = async function () {
   const value = $('prompt').value.trim();
   if (!value || generating) return;
+  if (textAttachment) {
+    const full = value + '\n\nAnhang ' + textAttachment.name + ':\n' + textAttachment.text;
+    if (full.length > 6000) {
+      $('attachmentStatus').textContent = 'Nachricht und Anhang dürfen zusammen höchstens 6000 Zeichen haben.';
+      return;
+    }
+    if (!apiKey && !cloudReady) return;
+    $('prompt').value = full;
+    removeAttachment();
+    await originalSendChat();
+    resumeListening();
+    return;
+  }
   const reply = workspaceCommand(value);
   if (reply) {
     $('prompt').value = ''; updateButtons();
