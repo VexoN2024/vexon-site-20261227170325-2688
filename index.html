@@ -63,7 +63,7 @@ a{color:var(--cyan);text-underline-offset:3px}.status{font-size:12px;color:var(-
  <div class="identity"><div class="emblem" aria-hidden="true"><svg width="29" height="29" viewBox="0 0 32 32" fill="none"><path d="M4 5L16 27 28 5M9 5l7 14 7-14" stroke="#5eead4" stroke-width="2.5" stroke-linejoin="round"/></svg></div><div><div class="brand">VEXON</div><div class="micro">Interface / 01</div></div></div>
  <div class="online"><span class="dot"></span> SYSTEM READY</div><time id="clock" class="clock">--:--:--</time>
 </header>
-<section class="hero"><div><div class="eyebrow">Developer workspace</div><h1>Command Interface</h1><p>Lokaler KI-Chat, Visualisierung und CSS-Gradientenstudio.</p></div></section>
+<section class="hero"><div><div class="eyebrow">Developer workspace</div><h1>Command Interface</h1><p>Cloud-KI-Chat, Visualisierung und CSS-Gradientenstudio.</p></div></section>
 <main>
 <style>
 .chat-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:0;padding:0;margin-bottom:16px;min-height:460px}
@@ -100,10 +100,7 @@ a{color:var(--cyan);text-underline-offset:3px}.status{font-size:12px;color:var(-
   <div class="chat-top"><div class="panel-title">Vexon AI / Chat</div><span class="micro" id="modelBadge">Offline</span></div>
   <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
   <div class="chat-compose">
-   <div id="modelStatus" class="chat-status" role="status">Lokales KI-Modell noch nicht geladen. WebGPU und ein kompatibler Browser werden benötigt. Beim ersten Start werden etwa 1 GB oder mehr heruntergeladen.</div>
-   <progress id="loadProgress" max="1" value="0" hidden></progress>
-   <div class="actions"><button id="loadModel" class="primary">KI-Modell laden</button></div>
-   <label for="prompt">Nachricht an Vexon</label>
+   <div id="modelStatus" class="chat-status" role="status">Cloud-Chat über OpenRouter. Das kostenlose Modell wird beim Anbieter ausgeführt.</div><div id="keyPanel"><label for="apiKey">OpenRouter API-Key</label><input id="apiKey" type="password" autocomplete="off" placeholder="API-Key eingeben" style="width:100%;padding:8px;border:1px solid #344964;border-radius:8px;background:#0b1528;color:inherit"><p class="chat-hint"><a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">API-Key bei OpenRouter erstellen ↗</a>. Der Key bleibt nur während dieser Sitzung im Arbeitsspeicher.</p><div class="actions"><button id="loadModel" class="primary">Cloud verbinden</button></div></div><div class="actions"><button id="disconnect" hidden>Verbindung trennen</button></div><label for="prompt">Nachricht an Vexon</label>
    <textarea id="prompt" placeholder="Schreibe eine Nachricht …" maxlength="6000"></textarea>
    <div class="actions"><button id="sendChat" class="primary" disabled>Senden ↑</button><button id="stopChat" hidden>Stoppen</button></div>
    <div class="chat-hint">Enter sendet · Shift + Enter für eine neue Zeile</div>
@@ -239,8 +236,7 @@ new ResizeObserver(resize).observe(canvas);resize();requestAnimationFrame(frame)
 <script>
 // Browser-local model and conversation management.
 const CHAT_KEY='vexon-chat-v1';
-const MODEL='Qwen2.5-1.5B-Instruct-q4f16_1-MLC';
-let chats=[],active=null,engine=null,generating=false,loading=false;
+let chats=[],active=null,apiKey='',controller=null,generating=false;
 try{
  const saved=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');
  if(Array.isArray(saved))chats=saved.filter(c=>c&&typeof c.id==='string'&&Array.isArray(c.messages)).slice(0,30);
@@ -298,9 +294,9 @@ function renderChat(){
  log.scrollTop=log.scrollHeight;
 }
 function updateButtons(){
- $('sendChat').disabled=!engine||generating||!$('prompt').value.trim();
+ $('sendChat').disabled=!apiKey||generating||!$('prompt').value.trim();
  $('stopChat').hidden=!generating;$('prompt').disabled=generating;
- $('loadModel').disabled=loading||!!engine;
+ $('disconnect').disabled=generating;
  renderList();
 }
 $('newChat').onclick=()=>{if(generating)return;makeChat();persist();renderChat();updateButtons();$('prompt').focus()};
@@ -308,54 +304,70 @@ $('deleteChat').onclick=()=>{
  if(generating||!current()||!confirm('Diesen lokalen Chat löschen?'))return;
  chats=chats.filter(c=>c.id!==active);active=chats[0]?.id||null;persist();renderChat();updateButtons();
 };
-$('loadModel').onclick=async()=>{
- if(loading||engine)return;
- if(!navigator.gpu){$('modelStatus').textContent='WebGPU ist in diesem Browser nicht verfügbar. Verwende einen kompatiblen aktuellen Browser und eine unterstützte GPU.';return}
- loading=true;updateButtons();$('loadProgress').hidden=false;$('modelBadge').textContent='Loading';
- try{
-  const webllm=await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
-  engine=await webllm.CreateMLCEngine(MODEL,{initProgressCallback:p=>{
-   $('loadProgress').value=Math.max(0,Math.min(1,p.progress||0));
-   $('modelStatus').textContent='Modell wird geladen · '+Math.round((p.progress||0)*100)+' %';
-  }});
-  $('modelStatus').textContent='Qwen 2.5 · 1.5B ist lokal geladen.';
-  $('modelBadge').textContent='Local AI ready';$('loadModel').hidden=true;$('prompt').focus();
- }catch(e){
-  engine=null;$('modelBadge').textContent='Load failed';
-  $('modelStatus').textContent='Modell konnte nicht geladen werden. Prüfe Internetverbindung, freien Speicher und WebGPU. '+String(e.message||e);
- }finally{loading=false;$('loadProgress').hidden=true;updateButtons()}
+$('loadModel').onclick=()=>{
+ const key=$('apiKey').value.trim();
+ if(!key){$('modelStatus').textContent='Bitte deinen OpenRouter-API-Key eingeben.';return}
+ apiKey=key;$('apiKey').value='';$('keyPanel').hidden=true;$('disconnect').hidden=false;
+ $('modelBadge').textContent='Cloud ready';
+ $('modelStatus').textContent='OpenRouter ausgewählt. Nachrichten werden beim Senden an OpenRouter übertragen.';
+ updateButtons();$('prompt').focus();
+};
+$('disconnect').onclick=()=>{
+ if(generating)return;
+ apiKey='';$('keyPanel').hidden=false;$('disconnect').hidden=true;
+ $('modelBadge').textContent='Offline';$('modelStatus').textContent='Cloud-Verbindung getrennt.';
+ updateButtons();
 };
 async function sendChat(){
- const value=$('prompt').value.trim();if(!value||!engine||generating)return;
+ const value=$('prompt').value.trim();if(!value||!apiKey||generating)return;
  const c=current()||makeChat();
  c.messages.push({role:'user',content:value});
  if(c.messages.length===1)c.title=value.slice(0,38)+(value.length>38?'…':'');
- const context=[];let remaining=6000;
- for(const m of [...c.messages].reverse()){
-  if(!['user','assistant'].includes(m.role)||!m.content||remaining<=0)continue;
-  const content=String(m.content).slice(0,Math.min(remaining,4000));context.unshift({role:m.role,content});remaining-=content.length;
- }
+ const context=c.messages.filter(m=>['user','assistant'].includes(m.role)&&m.content).slice(-20).map(m=>({role:m.role,content:String(m.content).slice(0,12000)}));
  while(context.length&&context[0].role!=='user')context.shift();
  const messages=[{role:'system',content:'Du bist Vexon, ein hilfreicher KI-Assistent. Antworte in der Sprache des Nutzers, standardmäßig auf Deutsch. Sei klar und ehrlich über Unsicherheit.'},...context];
  const answer={role:'assistant',content:''};c.messages.push(answer);
- $('prompt').value='';generating=true;persist();renderChat();updateButtons();
- const last=$('chatLog').lastElementChild,body=last?.querySelector('.chat-text');
- if(body)body.textContent='Antwort wird erstellt …';
+ $('prompt').value='';generating=true;controller=new AbortController();persist();renderChat();updateButtons();
+ const body=$('chatLog').lastElementChild?.querySelector('.chat-text');
+ if(body)body.textContent='Cloud-Antwort wird erstellt …';
  try{
-  const stream=await engine.chat.completions.create({messages,stream:true,max_tokens:512,temperature:0.7});
-  for await(const chunk of stream){
-   answer.content+=chunk.choices[0]?.delta?.content||'';
-   if(body)body.textContent=answer.content;
-   $('chatLog').scrollTop=$('chatLog').scrollHeight;
+  const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+   method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
+   body:JSON.stringify({model:'openrouter/free',messages,stream:true,max_tokens:1024}),
+   signal:controller.signal
+  });
+  if(!res.ok){
+   if(res.status===401)throw Error('API-Key ungültig. Bitte neu verbinden.');
+   if(res.status===429)throw Error('Anfragelimit erreicht. Versuche es später erneut.');
+   throw Error('OpenRouter meldet HTTP '+res.status+'.');
   }
-  if(!answer.content)c.messages.pop();
+  if(!res.body)throw Error('Keine Antwort empfangen.');
+  const reader=res.body.getReader(),decoder=new TextDecoder();let pending='',doneEvent=false;
+  function consume(line){
+   if(!line.startsWith('data:'))return;
+   const data=line.slice(5).trim();if(data==='[DONE]'){doneEvent=true;return}
+   if(!data)return;
+   const chunk=JSON.parse(data);
+   if(chunk.error)throw Error(chunk.error.message||'Fehler beim KI-Anbieter.');
+   const token=chunk.choices?.[0]?.delta?.content||'';
+   if(token){answer.content+=token;if(body)body.textContent=answer.content;$('chatLog').scrollTop=$('chatLog').scrollHeight}
+  }
+  while(!doneEvent){
+   const {value,done}=await reader.read();
+   pending+=decoder.decode(value||new Uint8Array(),{stream:!done});
+   const lines=pending.split('\n');pending=lines.pop()||'';
+   for(const line of lines)consume(line.trimEnd());
+   if(done){if(pending)consume(pending.trimEnd());break}
+  }
+  if(doneEvent)await reader.cancel();
+  if(!answer.content){c.messages.pop();$('modelStatus').textContent='Der Anbieter hat keine Textantwort geliefert. Bitte erneut versuchen.'}
  }catch(e){
   if(!answer.content)c.messages.pop();
-  $('modelStatus').textContent='Antwort fehlgeschlagen: '+String(e.message||e);
- }finally{generating=false;persist();renderChat();updateButtons()}
+  $('modelStatus').textContent=e.name==='AbortError'?'Antwort gestoppt.':'Cloud-Chat fehlgeschlagen: '+String(e.message||e);
+ }finally{generating=false;controller=null;persist();renderChat();updateButtons()}
 }
 $('sendChat').onclick=()=>void sendChat();
-$('stopChat').onclick=()=>{if(generating&&engine)void engine.interruptGenerate()};
+$('stopChat').onclick=()=>controller?.abort();
 $('prompt').oninput=updateButtons;
 $('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();void sendChat()}};
 renderChat();updateButtons();
