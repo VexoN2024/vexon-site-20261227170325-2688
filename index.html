@@ -1,6 +1,122 @@
 <!doctype html>
-<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vexon</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#100b1e;color:#eee8ff;font:18px system-ui}main{text-align:center;padding:2rem}h1{font-size:clamp(4rem,15vw,9rem);color:#ab67ff;margin:0}p{color:#c6b6e5}</style>
-<main><h1>Vexon</h1><p>Willkommen auf meiner Website.</p></main>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Vexon Gradient Studio is a free browser-based CSS gradient editor for developers.">
+<title>Vexon · Gradient Studio</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#100e18;--panel:#1b1826;--line:#373047;--muted:#b9b1cc;--accent:#bc9aff}
+body{margin:0;background:var(--bg);color:#f3efff;font:16px/1.55 system-ui,sans-serif}
+header,main,footer{max-width:1120px;margin:auto;padding:0 24px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:24px;padding-bottom:24px;border-bottom:1px solid var(--line)}
+.brand{font-size:23px;font-weight:800;letter-spacing:-.05em;color:var(--accent)}
+a{color:var(--accent);text-underline-offset:3px}
+.intro{padding:42px 0 25px}.tag{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:clamp(38px,7vw,72px);line-height:1.04;letter-spacing:-.055em;margin:10px 0}
+h2{font-size:21px;margin:0 0 16px}p{color:var(--muted);margin:8px 0}
+.workspace{display:grid;grid-template-columns:310px minmax(0,1fr);gap:18px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:20px;min-width:0}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input,select,button,textarea{font:inherit}
+select,textarea,input[type=number]{background:#12101c;color:inherit;border:1px solid #504761;border-radius:8px;padding:8px;width:100%}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=color]{width:44px;height:36px;border:0;background:transparent;padding:0;cursor:pointer}
+button{border:1px solid #514363;border-radius:9px;padding:8px 12px;background:#282135;color:inherit;cursor:pointer;font-weight:650}
+button:hover{background:#393048}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #c9adff;outline-offset:3px}
+.primary{background:#8550de;border-color:#a27af3;color:white}.primary:hover{background:#9863ef}
+.row{display:flex;gap:9px;align-items:center}.row>*{min-width:0}.stop{display:grid;grid-template-columns:44px 1fr 54px 32px;gap:7px;align-items:center;margin:10px 0}
+.stop input[type=number]{padding:5px;font-size:13px}.stop button{padding:5px}
+.preview{height:clamp(230px,36vw,395px);border-radius:12px;border:1px solid #514565;background:#6240c8}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+textarea{resize:vertical;font:14px/1.5 ui-monospace,Consolas,monospace;min-height:110px}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.preset{padding:6px;text-align:left;background:#211b2e;font-size:13px}
+.chip{display:block;height:42px;border-radius:6px;margin-bottom:5px}
+.section{margin-top:18px}.note{font-size:13px;color:var(--muted)}
+footer{padding-top:30px;padding-bottom:30px;color:var(--muted)}
+@media(max-width:720px){.workspace{grid-template-columns:1fr}.presets{grid-template-columns:repeat(2,1fr)}header,main,footer{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header><span class="brand">Vexon / Studio</span><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688">Source on GitHub ↗</a></header>
+<main>
+<section class="intro"><div class="tag">Developer tool · CSS</div><h1>Gradient Studio</h1><p>Design CSS gradients in your browser, preview changes instantly, and export ready-to-use styles.</p></section>
+<div class="workspace">
+<section class="panel" aria-label="Gradient controls">
+<h2>Gradient settings</h2>
+<label for="type">Gradient type</label><select id="type"><option value="linear">Linear</option><option value="radial">Radial</option></select>
+<div id="angleGroup"><label for="angle">Angle <span id="angleValue">135°</span></label><input id="angle" type="range" min="0" max="360" value="135"></div>
+<label>Color stops</label><div id="stops"></div>
+<div class="actions"><button id="add">Add stop</button><button id="reverse">Reverse</button></div>
+<p class="note">Adjust each color and its position from 0 to 100%.</p>
+</section>
+<div>
+<section class="panel"><h2>Live preview</h2><div class="preview" id="preview" role="img" aria-label="Current CSS gradient preview"></div></section>
+<section class="panel section"><h2>CSS output</h2><textarea id="code" readonly aria-label="Generated CSS"></textarea>
+<div class="actions"><button class="primary" id="copy">Copy CSS</button><button id="download">Download .css</button></div><p id="message" class="note" role="status" aria-live="polite"></p></section>
+</div>
+</div>
+<section class="panel section"><h2>Presets</h2><div class="presets" id="presets"></div></section>
+<section class="panel section"><h2>About the project</h2><p>Gradient Studio is a small, non-commercial web development project. It uses HTML, CSS and JavaScript to generate gradient declarations locally. No account or external service is needed to use the editor.</p></section>
+</main>
+<footer>Vexon · Personal development project · <a href="https://github.com/VexoN2024">GitHub profile</a></footer>
+<script>
+const $=id=>document.getElementById(id);
+let stops=[{color:'#8b5cf6',position:0},{color:'#ec4899',position:100}];
+const presets=[
+ ['Violet dusk','linear',135,['#8b5cf6','#ec4899']],
+ ['Ocean','linear',120,['#0369a1','#22d3ee']],
+ ['Sunset','linear',45,['#f97316','#facc15','#ef4444']],
+ ['Aurora','radial',0,['#14b8a6','#4338ca','#171033']]
+];
+function render(){
+ const type=$('type').value,angle=Number($('angle').value);
+ const sorted=[...stops].sort((a,b)=>a.position-b.position);
+ const parts=sorted.map(s=>s.color+' '+s.position+'%').join(', ');
+ const value=type==='linear'?'linear-gradient('+angle+'deg, '+parts+')':'radial-gradient(circle, '+parts+')';
+ $('preview').style.background=value;
+ $('code').value='.gradient {\n  background: '+value+';\n}';
+ $('angleValue').textContent=angle+'°';$('angleGroup').hidden=type!=='linear';
+ $('add').disabled=stops.length>=5;
+}
+function controls(){
+ $('stops').replaceChildren();
+ stops.forEach((s,i)=>{
+  const row=document.createElement('div');row.className='stop';
+  const color=document.createElement('input');color.type='color';color.value=s.color;color.setAttribute('aria-label','Color '+(i+1));
+  const range=document.createElement('input');range.type='range';range.min=0;range.max=100;range.value=s.position;range.setAttribute('aria-label','Position '+(i+1));
+  const number=document.createElement('input');number.type='number';number.min=0;number.max=100;number.value=s.position;number.setAttribute('aria-label','Position percentage '+(i+1));
+  const remove=document.createElement('button');remove.textContent='×';remove.disabled=stops.length<=2;remove.setAttribute('aria-label','Remove color '+(i+1));
+  color.oninput=()=>{s.color=color.value;render()};
+  range.oninput=()=>{s.position=Number(range.value);number.value=s.position;render()};
+  number.oninput=()=>{if(number.value==='')return;s.position=Math.max(0,Math.min(100,Number(number.value)));range.value=s.position;render()};
+  number.onchange=()=>number.value=s.position;
+  remove.onclick=()=>{stops.splice(i,1);controls();render()};
+  row.append(color,range,number,remove);$('stops').append(row);
+ });
+}
+$('type').onchange=render;$('angle').oninput=render;
+$('add').onclick=()=>{if(stops.length<5){stops.push({color:'#6366f1',position:50});controls();render()}};
+$('reverse').onclick=()=>{stops=stops.map(s=>({color:s.color,position:100-s.position})).reverse();controls();render()};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('code').value);$('message').textContent='CSS copied.'}
+ catch{$('code').focus();$('code').select();$('message').textContent='Select and copy the CSS with your keyboard.'}
+};
+$('download').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([$('code').value+'\n'],{type:'text/css'}));
+ const a=document.createElement('a');a.href=url;a.download='vexon-gradient.css';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+presets.forEach(([name,type,angle,colors])=>{
+ const b=document.createElement('button');b.className='preset';
+ const chip=document.createElement('span');chip.className='chip';chip.style.background=type+'-gradient('+(type==='linear'?angle+'deg':'circle')+', '+colors.join(', ')+')';
+ b.append(chip,document.createTextNode(name));b.onclick=()=>{
+  $('type').value=type;$('angle').value=angle;
+  stops=colors.map((color,i)=>({color,position:Math.round(100*i/(colors.length-1))}));controls();render();
+ };$('presets').append(b);
+});
+controls();render();
+</script>
+</body>
 </html>
