@@ -54,15 +54,28 @@ a{color:var(--cyan);text-underline-offset:3px}.status{font-size:12px;color:var(-
 @media(max-width:1050px){.workspace{grid-template-columns:230px minmax(280px,1fr)}.telemetry{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.telemetry .panel-title{grid-column:1/-1;margin-bottom:0}.metric{border:0}}
 @media(max-width:700px){.shell{padding:12px}.workspace,.lower{grid-template-columns:1fr}.core{grid-row:1;min-height:330px}.core canvas{height:290px;flex:none}.telemetry{grid-template-columns:1fr 1fr}.hero{margin:20px 0 12px}.clock{font-size:14px}.online{display:none}.brand{font-size:18px}header{padding:10px}.presets{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+[hidden]{display:none!important}
+.shell{z-index:1}.ambient-hud{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;opacity:.34;mask-image:linear-gradient(#000,rgba(0,0,0,.45))}
+.ambient-hud svg{width:100%;height:100%;display:block}
+body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),radial-gradient(ellipse at 84% 38%,#514be566,transparent 45%),radial-gradient(ellipse at 45% 88%,#1e70a744,transparent 38%),radial-gradient(circle,#14b8a6 0%,#4338ca 50%,#171033 100%);background-attachment:fixed}
+.top-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0 0;padding:7px;border:1px solid var(--line);border-radius:13px;background:rgba(9,16,34,.72)}
+.top-tabs button{border-color:transparent;background:transparent;color:var(--muted);font:650 13px ui-monospace,Consolas,monospace;letter-spacing:.04em}
+.top-tabs button[aria-selected=true]{color:#eafffb;border-color:#50cfc5;background:#14515b;box-shadow:0 0 16px #2dd4bf25}
+#studioView .workspace{grid-template-columns:minmax(210px,300px) minmax(0,1fr)}
+#visualView .core{min-height:520px}#visualView canvas{height:clamp(360px,55vh,620px)}
+.extra-panel{padding:24px}.extra-panel h2{margin-top:0}.extra-panel a.btn{display:inline-block;padding:10px 15px;border:1px solid #5eead4;border-radius:9px;text-decoration:none;background:#155e63;color:white}
+.extra-panel select{max-width:320px}.voice-live{border-color:#f472b6!important}
+@media(max-width:700px){#studioView .workspace{grid-template-columns:1fr}.top-tabs button{font-size:12px;padding:8px}.ambient-hud{opacity:.22}}
 </style>
 </head>
 <body>
-<div class="backdrop" aria-hidden="true"></div>
+<div class="ambient-hud" aria-hidden="true"><svg viewBox="0 0 1500 850" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ambientStroke" x1="0" x2="1"><stop stop-color="#7af6e0" stop-opacity=".15"/><stop offset=".5" stop-color="#73a8ef" stop-opacity=".55"/><stop offset="1" stop-color="#a7a5ff" stop-opacity=".15"/></linearGradient></defs><g id="ambientLines"></g></svg></div><div class="backdrop" aria-hidden="true"></div>
 <div class="shell">
 <header>
  <div class="identity"><div class="emblem" aria-hidden="true"><svg width="29" height="29" viewBox="0 0 32 32" fill="none"><path d="M4 5L16 27 28 5M9 5l7 14 7-14" stroke="#5eead4" stroke-width="2.5" stroke-linejoin="round"/></svg></div><div><div class="brand">VEXON</div><div class="micro">Interface / 01</div></div></div>
  <div class="online"><span class="dot"></span> SYSTEM READY</div><time id="clock" class="clock">--:--:--</time>
 </header>
+<nav class="top-tabs" aria-label="Vexon Bereiche" role="tablist"><button role="tab" data-view="chatView" aria-controls="chatView" aria-selected="true">AI Chat</button><button role="tab" data-view="studioView" aria-controls="studioView" aria-selected="false">Code Studio</button><button role="tab" data-view="visualView" aria-controls="visualView" aria-selected="false">Visual Core</button><button role="tab" data-view="settingsView" aria-controls="settingsView" aria-selected="false">Einstellungen</button><button role="tab" data-view="desktopView" aria-controls="desktopView" aria-selected="false">Desktop App</button></nav>
 <section class="hero"><div><div class="eyebrow">Developer workspace</div><h1>Command Interface</h1><p>Cloud-KI-Chat, Visualisierung und CSS-Gradientenstudio.</p></div></section>
 <main>
 <style>
@@ -88,7 +101,7 @@ a{color:var(--cyan);text-underline-offset:3px}.status{font-size:12px;color:var(-
 .chat-hint{font-size:12px;color:var(--muted)}
 @media(max-width:700px){.chat-shell{grid-template-columns:1fr}.chat-side{border-right:0;border-bottom:1px solid var(--line)}.chat-list{max-height:105px}.chat-log{height:300px;padding:12px}.chat-top,.chat-compose{padding:12px}}
 </style>
-<section class="panel chat-shell" aria-label="Vexon KI-Chat">
+<div id="chatView"><section class="panel chat-shell" aria-label="Vexon KI-Chat">
  <aside class="chat-side">
   <div class="panel-title">Chat archive</div>
   <button class="primary" id="newChat">+ Neuer Chat</button>
@@ -102,13 +115,17 @@ a{color:var(--cyan);text-underline-offset:3px}.status{font-size:12px;color:var(-
   <div class="chat-compose">
    <div id="modelStatus" class="chat-status" role="status">Cloud-Chat über OpenRouter. Das kostenlose Modell wird beim Anbieter ausgeführt.</div><div id="keyPanel"><label for="apiKey">OpenRouter API-Key</label><input id="apiKey" type="password" autocomplete="off" placeholder="API-Key eingeben" style="width:100%;padding:8px;border:1px solid #344964;border-radius:8px;background:#0b1528;color:inherit"><p class="chat-hint"><a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">API-Key bei OpenRouter erstellen ↗</a>. Der Key bleibt nur während dieser Sitzung im Arbeitsspeicher.</p><div class="actions"><button id="loadModel" class="primary">Cloud verbinden</button></div></div><div class="actions"><button id="disconnect" hidden>Verbindung trennen</button></div><label for="prompt">Nachricht an Vexon</label>
    <textarea id="prompt" placeholder="Schreibe eine Nachricht …" maxlength="6000"></textarea>
-   <div class="actions"><button id="sendChat" class="primary" disabled>Senden ↑</button><button id="stopChat" hidden>Stoppen</button></div>
+   <div class="actions"><button id="voiceChat" type="button">🎙 Sprechen &amp; senden</button><button id="sendChat" class="primary" disabled>Senden ↑</button><button id="stopChat" hidden>Stoppen</button></div>
    <div class="chat-hint">Enter sendet · Shift + Enter für eine neue Zeile</div>
   </div>
  </div>
-</section>
+</section></div>
 
-<div class="workspace">
+<div id="visualView" hidden><section class="panel core">
+ <div class="core-head"><div class="panel-title">02 / Core visualizer</div><span>3D · LIVE</span></div>
+ <canvas id="orb" aria-label="Animierte räumliche Darstellung eines leuchtenden Drahtgitterkerns" role="img"></canvas>
+ <div class="core-foot"><span>Projection / vector field</span><button id="motion" type="button">Pause</button></div>
+</section></div><div id="studioView" hidden><div class="workspace">
 <section class="panel">
  <div class="panel-title">01 / Controls</div>
  <label for="type">Gradienten-Typ</label><select id="type"><option value="linear">Linear</option><option value="radial">Radial</option></select>
@@ -117,11 +134,7 @@ a{color:var(--cyan);text-underline-offset:3px}.status{font-size:12px;color:var(-
  <div class="actions"><button id="add">+ Stop</button><button id="reverse">Umkehren</button></div>
  <p>Farben und Positionen ändern die Vorschau sofort.</p>
 </section>
-<section class="panel core">
- <div class="core-head"><div class="panel-title">02 / Core visualizer</div><span>3D · LIVE</span></div>
- <canvas id="orb" aria-label="Animierte räumliche Darstellung eines leuchtenden Drahtgitterkerns" role="img"></canvas>
- <div class="core-foot"><span>Projection / vector field</span><button id="motion" type="button">Pause</button></div>
-</section>
+
 <section class="panel telemetry">
  <div class="panel-title">03 / Telemetry</div>
  <div class="metric"><div class="metric-label">Lokale Zeit</div><div class="metric-value" id="localTime">--:--</div></div>
@@ -133,7 +146,7 @@ a{color:var(--cyan);text-underline-offset:3px}.status{font-size:12px;color:var(-
 <section class="panel"><div class="panel-title">04 / Gradient preview</div><div id="preview" class="swatch" role="img" aria-label="Gradientenvorschau"></div><label>Presets</label><div class="presets" id="presets"></div></section>
 <section class="panel"><div class="panel-title">05 / CSS output</div><textarea id="code" readonly aria-label="Generierter CSS-Code"></textarea><div class="actions"><button class="primary" id="copy">CSS kopieren</button><button id="download">Download</button></div><div id="message" class="status" role="status" aria-live="polite"></div></section>
 </div>
-</main>
+</div><section id="settingsView" class="panel extra-panel" hidden><div class="panel-title">Voice settings</div><h2>Einstellungen</h2><label for="voiceLanguage">Sprache der Spracheingabe</label><select id="voiceLanguage"><option value="de-DE">Deutsch</option><option value="en-US">English</option><option value="en-GB">English (UK)</option><option value="fr-FR">Français</option><option value="es-ES">Español</option></select><p>Die Spracherkennung hängt vom Browser ab und kann dessen Online-Dienst verwenden. Erlaube den Mikrofonzugriff, wenn dein Browser fragt.</p><p>Der KI-Chat nutzt OpenRouter. Der API-Key wird nur für die aktuelle Sitzung im Browser gehalten.</p></section><section id="desktopView" class="panel extra-panel" hidden><div class="panel-title">Rust Desktop</div><h2>Vexon für Windows</h2><p>Die Rust-App startet dieselbe Vexon-Oberfläche im Standardbrowser. Die KI läuft bei OpenRouter in der Cloud.</p><p><a class="btn" href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/releases/download/v0.1.0/Vexon-Windows-x64.exe">Windows x64 herunterladen</a></p><p><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/tree/main/desktop">Rust-Quellcode ansehen</a></p></section></main>
 <footer><span>VEXON / Personal developer project</span><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688">Source on GitHub ↗</a></footer>
 </div>
 <script>
@@ -325,7 +338,7 @@ async function sendChat(){
  if(c.messages.length===1)c.title=value.slice(0,38)+(value.length>38?'…':'');
  const context=c.messages.filter(m=>['user','assistant'].includes(m.role)&&m.content).slice(-20).map(m=>({role:m.role,content:String(m.content).slice(0,12000)}));
  while(context.length&&context[0].role!=='user')context.shift();
- const messages=[{role:'system',content:'Du bist Vexon, ein hilfreicher KI-Assistent. Antworte in der Sprache des Nutzers, standardmäßig auf Deutsch. Sei klar und ehrlich über Unsicherheit.'},...context];
+ const messages=[{role:'system',content:'Du bist Vexon, ein erfahrener Programmierassistent. Hilf bei Softwareentwicklung, erkläre Code, entwirf Lösungen und unterstütze beim Debuggen allgemeiner Programme. Antworte in der Sprache des Nutzers, standardmäßig auf Deutsch. Verwende bei Code Markdown-Codeblöcke und benenne Annahmen.'},...context];
  const answer={role:'assistant',content:''};c.messages.push(answer);
  $('prompt').value='';generating=true;controller=new AbortController();persist();renderChat();updateButtons();
  const body=$('chatLog').lastElementChild?.querySelector('.chat-text');
@@ -371,6 +384,69 @@ $('stopChat').onclick=()=>controller?.abort();
 $('prompt').oninput=updateButtons;
 $('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();void sendChat()}};
 renderChat();updateButtons();
+
+</script>
+<script>
+// Navigation and browser speech dictation.
+const tabIds=['chatView','studioView','visualView','settingsView','desktopView'];
+const tabs=[...document.querySelectorAll('[data-view]')];
+function showView(id){
+ if(!tabIds.includes(id))return;
+ for(const name of tabIds)$(name).hidden=name!==id;
+ for(const tab of tabs)tab.setAttribute('aria-selected',String(tab.dataset.view===id));
+ if(id==='visualView')requestAnimationFrame(resize);
+}
+tabs.forEach((tab,i)=>{
+ tab.onclick=()=>showView(tab.dataset.view);
+ tab.onkeydown=e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+   e.preventDefault();const n=(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+   tabs[n].focus();showView(tabs[n].dataset.view);
+  }
+ };
+});
+let recognition=null,voiceActive=false;
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('voiceChat').onclick=()=>{
+ if(voiceActive){recognition?.stop();return}
+ if(!SpeechRecognition){$('modelStatus').textContent='Spracheingabe wird von diesem Browser nicht unterstützt. Versuche Chrome oder Edge.';return}
+ if(!apiKey){$('modelStatus').textContent='Bitte zuerst OpenRouter verbinden.';return}
+ if(generating)return;
+ const r=new SpeechRecognition();recognition=r;r.lang=$('voiceLanguage').value;r.interimResults=true;r.continuous=false;
+ const initial=$('prompt').value.trim();let finalText='',failed=false;
+ r.onstart=()=>{voiceActive=true;$('voiceChat').textContent='Stoppen & senden';$('modelStatus').textContent='Mikrofon aktiv. Sprache wird erkannt.'};
+ r.onresult=e=>{
+  let interim='';finalText='';
+  for(let i=0;i<e.results.length;i++){
+   const text=e.results[i][0].transcript;
+   if(e.results[i].isFinal)finalText+=text;else interim+=text;
+  }
+  $('prompt').value=[initial,finalText,interim].filter(Boolean).join(' ').trim();updateButtons();
+ };
+ r.onerror=e=>{failed=true;$('modelStatus').textContent='Spracheingabe fehlgeschlagen: '+e.error+'. Prüfe die Mikrofonfreigabe.'};
+ r.onend=()=>{
+  voiceActive=false;recognition=null;$('voiceChat').textContent='🎙 Sprechen & senden';updateButtons();
+  if(!failed&&finalText.trim()&&!generating&&apiKey){
+   $('prompt').value=[initial,finalText].filter(Boolean).join(' ').trim();void sendChat();
+  }else if(!failed)$('modelStatus').textContent='Spracheingabe beendet.';
+ };
+ try{r.start()}catch(e){recognition=null;$('modelStatus').textContent='Mikrofon konnte nicht gestartet werden: '+e.message}
+};
+// Decorative background geometry, generated without external assets.
+const ambient=$('ambientLines');
+if(ambient){
+ const ns='http://www.w3.org/2000/svg';
+ for(let i=0;i<34;i++){
+  const p=document.createElementNS(ns,'path'),y=22+i*23;
+  p.setAttribute('d','M -50 '+y+' L '+(170+i*9)+' '+(y-55)+' L '+(330+i*12)+' '+(y+18)+' L '+(510+i*16)+' '+(y-70)+' L 1550 '+(y-135));
+  p.setAttribute('fill','none');p.setAttribute('stroke','url(#ambientStroke)');p.setAttribute('stroke-width',i%5===0?'1.5':'.7');ambient.append(p);
+ }
+ for(let i=0;i<9;i++){
+  const c=document.createElementNS(ns,'ellipse');c.setAttribute('cx','1260');c.setAttribute('cy','230');
+  c.setAttribute('rx',String(70+i*27));c.setAttribute('ry',String(36+i*15));c.setAttribute('transform','rotate(-26 1260 230)');
+  c.setAttribute('fill','none');c.setAttribute('stroke','#8de9ed');c.setAttribute('stroke-width','.8');ambient.append(c);
+ }
+}
 
 </script>
 </body>
