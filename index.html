@@ -124,7 +124,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 <div id="visualView" hidden><section class="panel core">
  <div class="core-head"><div class="panel-title">02 / Core visualizer</div><span>3D · LIVE</span></div>
  <canvas id="orb" aria-label="Animierte räumliche Darstellung eines leuchtenden Drahtgitterkerns" role="img"></canvas>
- <div class="core-foot"><span>Projection / vector field</span><button id="motion" type="button">Pause</button></div>
+ <div class="core-foot"><span id="coreState" role="status">Bereit</span><div class="actions"><button id="coreListen" type="button">🎙 Sprechen</button><button id="coreReplay" type="button">Antwort hören</button><button id="coreStop" type="button">Stopp</button><button id="motion" type="button">Pause</button></div></div>
 </section></div><div id="studioView" hidden><div class="workspace">
 <section class="panel">
  <div class="panel-title">01 / Controls</div>
@@ -146,7 +146,16 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 <section class="panel"><div class="panel-title">04 / Gradient preview</div><div id="preview" class="swatch" role="img" aria-label="Gradientenvorschau"></div><label>Presets</label><div class="presets" id="presets"></div></section>
 <section class="panel"><div class="panel-title">05 / CSS output</div><textarea id="code" readonly aria-label="Generierter CSS-Code"></textarea><div class="actions"><button class="primary" id="copy">CSS kopieren</button><button id="download">Download</button></div><div id="message" class="status" role="status" aria-live="polite"></div></section>
 </div>
-</div><section id="settingsView" class="panel extra-panel" hidden><div class="panel-title">Voice settings</div><h2>Einstellungen</h2><label for="voiceLanguage">Sprache der Spracheingabe</label><select id="voiceLanguage"><option value="de-DE">Deutsch</option><option value="en-US">English</option><option value="en-GB">English (UK)</option><option value="fr-FR">Français</option><option value="es-ES">Español</option></select><p>Die Spracherkennung hängt vom Browser ab und kann dessen Online-Dienst verwenden. Erlaube den Mikrofonzugriff, wenn dein Browser fragt.</p><p>Der KI-Chat nutzt Groq. Der API-Key wird nur für die aktuelle Sitzung im Browser gehalten.</p></section><section id="desktopView" class="panel extra-panel" hidden><div class="panel-title">Rust Desktop</div><h2>Vexon für Windows</h2><p>Die Rust-App startet dieselbe Vexon-Oberfläche im Standardbrowser. Die KI läuft bei Groq in der Cloud.</p><p><a class="btn" href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/releases/download/v0.2.0/Vexon-Windows-x64.exe">Windows x64 herunterladen</a></p><p><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/tree/main/desktop">Rust-Quellcode ansehen</a></p></section></main>
+</div><section id="settingsView" class="panel extra-panel" hidden><div class="panel-title">Voice settings</div><h2>Einstellungen</h2><label for="voiceLanguage">Sprache</label>
+<select id="voiceLanguage"><option value="auto">Automatisch (Browserregion)</option><option value="de-DE">Deutsch</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="fr-FR">Français</option><option value="es-ES">Español</option><option value="it-IT">Italiano</option><option value="pt-BR">Português</option><option value="ja-JP">日本語</option></select>
+<p id="localeInfo"></p><label for="voiceChoice">Stimme</label><select id="voiceChoice"><option value="auto">Automatisch</option></select>
+<label><input id="autoSpeak" type="checkbox" checked> KI-Antworten vorlesen</label>
+<label for="voiceRate">Sprechtempo</label><input id="voiceRate" type="range" min="0.7" max="1.3" step="0.05" value="0.95">
+<label for="voicePitch">Tonhöhe</label><input id="voicePitch" type="range" min="0.5" max="1.5" step="0.05" value="0.8">
+<div class="actions"><button id="testVoice" type="button">Stimme testen</button><button id="stopVoice" type="button">Stimme stoppen</button></div>
+<p>Automatisch nutzt die Sprach- und Regionseinstellungen des Browsers. Du kannst die Sprache jederzeit ändern. Die verfügbaren Stimmen kommen vom Browser und Betriebssystem.</p>
+<p>Die Spracherkennung kann einen Online-Dienst des Browsers verwenden. Erlaube den Mikrofonzugriff, wenn dein Browser fragt.</p>
+<p>Der KI-Chat nutzt Groq. Der API-Key wird nur für die aktuelle Sitzung im Browser gehalten.</p></section><section id="desktopView" class="panel extra-panel" hidden><div class="panel-title">Rust Desktop</div><h2>Vexon für Windows</h2><p>Die Rust-App startet dieselbe Vexon-Oberfläche im Standardbrowser. Die KI läuft bei Groq in der Cloud.</p><p><a class="btn" href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/releases/download/v0.2.0/Vexon-Windows-x64.exe">Windows x64 herunterladen</a></p><p><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/tree/main/desktop">Rust-Quellcode ansehen</a></p></section></main>
 <footer><span>VEXON / Personal developer project</span><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688">Source on GitHub ↗</a></footer>
 </div>
 <script>
@@ -202,7 +211,7 @@ function line(points,color,width=1){ctx.beginPath();points.forEach(([x,y],i)=>i?
 function draw(){
  if(!w||!h)return;
  ctx.clearRect(0,0,w,h);
- const cx=w/2,cy=h/2,R=Math.min(w,h)*.42;
+ const cx=w/2,cy=h/2,R=Math.min(w,h)*.42*(window.coreSpeaking ? 1+0.025*Math.sin(performance.now()*.012) : 1);
  const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.22);glow.addColorStop(0,'rgba(45,212,191,.23)');glow.addColorStop(.55,'rgba(59,130,246,.13)');glow.addColorStop(1,'rgba(67,56,202,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
  for(let j=0;j<5;j++){
   const r=R*(.52+j*.17);ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='rgba(125,211,252,'+(j===4?.38:.19)+')';ctx.lineWidth=1;ctx.stroke();
@@ -338,8 +347,8 @@ async function sendChat(){
  if(c.messages.length===1)c.title=value.slice(0,38)+(value.length>38?'…':'');
  const context=c.messages.filter(m=>['user','assistant'].includes(m.role)&&m.content).slice(-20).map(m=>({role:m.role,content:String(m.content).slice(0,12000)}));
  while(context.length&&context[0].role!=='user')context.shift();
- const messages=[{role:'system',content:'Du bist Vexon, ein erfahrener Programmierassistent. Hilf bei Softwareentwicklung, erkläre Code, entwirf Lösungen und unterstütze beim Debuggen allgemeiner Programme. Antworte in der Sprache des Nutzers, standardmäßig auf Deutsch. Verwende bei Code Markdown-Codeblöcke und benenne Annahmen.'},...context];
- const answer={role:'assistant',content:''};c.messages.push(answer);
+ const messages=[{role:'system',content:'Du bist Vexon, ein erfahrener Programmierassistent. Hilf bei Softwareentwicklung, erkläre Code, entwirf Lösungen und unterstütze beim Debuggen allgemeiner Programme. Antworte in der Sprache mit dem Sprachcode '+effectiveLanguage()+' , außer der Nutzer bittet ausdrücklich um eine andere Sprache. Verwende bei Code Markdown-Codeblöcke und benenne Annahmen.'},...context];
+ let controllerWasAborted=false;const answer={role:'assistant',content:''};c.messages.push(answer);
  $('prompt').value='';generating=true;controller=new AbortController();persist();renderChat();updateButtons();
  const body=$('chatLog').lastElementChild?.querySelector('.chat-text');
  if(body)body.textContent='Cloud-Antwort wird erstellt …';
@@ -375,9 +384,9 @@ async function sendChat(){
   if(doneEvent)await reader.cancel();
   if(!answer.content){c.messages.pop();$('modelStatus').textContent='Der Anbieter hat keine Textantwort geliefert. Bitte erneut versuchen.'}
  }catch(e){
-  if(!answer.content)c.messages.pop();
+  controllerWasAborted=true;if(!answer.content)c.messages.pop();
   $('modelStatus').textContent=e.name==='AbortError'?'Antwort gestoppt.':'Cloud-Chat fehlgeschlagen: '+String(e.message||e);
- }finally{generating=false;controller=null;persist();renderChat();updateButtons()}
+ }finally{generating=false;controller=null;persist();renderChat();updateButtons();if(answer.content&&!controllerWasAborted)speakAnswer(answer.content)}
 }
 $('sendChat').onclick=()=>void sendChat();
 $('stopChat').onclick=()=>controller?.abort();
@@ -412,9 +421,9 @@ $('voiceChat').onclick=()=>{
  if(!SpeechRecognition){$('modelStatus').textContent='Spracheingabe wird von diesem Browser nicht unterstützt. Versuche Chrome oder Edge.';return}
  if(!apiKey){$('modelStatus').textContent='Bitte zuerst Groq verbinden.';return}
  if(generating)return;
- const r=new SpeechRecognition();recognition=r;r.lang=$('voiceLanguage').value;r.interimResults=true;r.continuous=false;
+ stopSpeaking();const r=new SpeechRecognition();recognition=r;r.lang=effectiveLanguage();r.interimResults=true;r.continuous=false;
  const initial=$('prompt').value.trim();let finalText='',failed=false;
- r.onstart=()=>{voiceActive=true;$('voiceChat').textContent='Stoppen & senden';$('modelStatus').textContent='Mikrofon aktiv. Sprache wird erkannt.'};
+ r.onstart=()=>{$('coreState').textContent='Mikrofon aktiv';voiceActive=true;$('voiceChat').textContent='Stoppen & senden';$('modelStatus').textContent='Mikrofon aktiv. Sprache wird erkannt.'};
  r.onresult=e=>{
   let interim='';finalText='';
   for(let i=0;i<e.results.length;i++){
@@ -425,13 +434,78 @@ $('voiceChat').onclick=()=>{
  };
  r.onerror=e=>{failed=true;$('modelStatus').textContent='Spracheingabe fehlgeschlagen: '+e.error+'. Prüfe die Mikrofonfreigabe.'};
  r.onend=()=>{
-  voiceActive=false;recognition=null;$('voiceChat').textContent='🎙 Sprechen & senden';updateButtons();
+  $('coreState').textContent='Bereit';voiceActive=false;recognition=null;$('voiceChat').textContent='🎙 Sprechen & senden';updateButtons();
   if(!failed&&finalText.trim()&&!generating&&apiKey){
    $('prompt').value=[initial,finalText].filter(Boolean).join(' ').trim();void sendChat();
   }else if(!failed)$('modelStatus').textContent='Spracheingabe beendet.';
  };
  try{r.start()}catch(e){recognition=null;$('modelStatus').textContent='Mikrofon konnte nicht gestartet werden: '+e.message}
 };
+
+// Voice settings and speech synthesis use voices supplied by the device.
+const synth=window.speechSynthesis;
+const localeMap={'de':'de-DE','en':'en-US','fr':'fr-FR','es':'es-ES','it':'it-IT','pt':'pt-BR','ja':'ja-JP'};
+function browserLanguage(){
+ const candidates=[...(navigator.languages||[]),navigator.language,Intl.DateTimeFormat().resolvedOptions().locale].filter(Boolean);
+ for(const tag of candidates){
+  const base=tag.split('-')[0].toLowerCase();
+  if(localeMap[base])return tag.includes('-')?tag:localeMap[base];
+ }
+ return 'en-US';
+}
+function effectiveLanguage(){return $('voiceLanguage').value==='auto'?browserLanguage():$('voiceLanguage').value}
+const voicePrefsKey='vexon-voice-v1';
+try{
+ const p=JSON.parse(localStorage.getItem(voicePrefsKey)||'{}');
+ if(p.language&&[...$('voiceLanguage').options].some(o=>o.value===p.language))$('voiceLanguage').value=p.language;
+ if(typeof p.auto==='boolean')$('autoSpeak').checked=p.auto;
+ if(p.rate)$('voiceRate').value=p.rate;
+ if(p.pitch)$('voicePitch').value=p.pitch;
+}catch{}
+let preferredVoice='';
+try{preferredVoice=JSON.parse(localStorage.getItem(voicePrefsKey)||'{}').voice||''}catch{}
+function saveVoice(){
+ try{localStorage.setItem(voicePrefsKey,JSON.stringify({language:$('voiceLanguage').value,voice:preferredVoice,auto:$('autoSpeak').checked,rate:$('voiceRate').value,pitch:$('voicePitch').value}))}catch{}
+}
+function refreshVoices(){
+ const lang=effectiveLanguage(),base=lang.split('-')[0].toLowerCase();
+ $('localeInfo').textContent='Aktive Sprache · '+lang+' · Browserregion · '+(navigator.language||'unbekannt');
+ const select=$('voiceChoice');select.replaceChildren(new Option('Automatisch','auto'));
+ const voices=synth?.getVoices()||[];
+ const matching=voices.filter(v=>v.lang.toLowerCase().split('-')[0]===base);
+ for(const v of matching)select.add(new Option(v.name+' ('+v.lang+')',v.voiceURI));
+ if(matching.some(v=>v.voiceURI===preferredVoice))select.value=preferredVoice;
+ else select.value='auto';
+}
+let speechToken=0;
+function stopSpeaking(){
+ speechToken++;synth?.cancel();window.coreSpeaking=false;$('coreState').textContent='Bereit';
+}
+function speakAnswer(content,force=false){
+ if(!force&&!$('autoSpeak').checked)return;
+ if(!synth||!window.SpeechSynthesisUtterance){$('coreState').textContent='Sprachausgabe nicht verfügbar';return}
+ const clean=String(content).replace(/`{3}[^]*?`{3}/g,' Codeblock. ').replace(/`([^`]+)`/g,'$1').replace(/[*#_]/g,'').trim();
+ if(!clean)return;
+ stopSpeaking();const token=++speechToken;
+ const utter=new SpeechSynthesisUtterance(clean.slice(0,4000));
+ utter.lang=effectiveLanguage();utter.rate=Number($('voiceRate').value);utter.pitch=Number($('voicePitch').value);
+ const voices=synth.getVoices(),base=utter.lang.split('-')[0].toLowerCase();
+ const voice=voices.find(v=>v.voiceURI===preferredVoice)||voices.find(v=>v.lang.toLowerCase()===utter.lang.toLowerCase())||voices.find(v=>v.lang.toLowerCase().split('-')[0]===base);
+ if(voice)utter.voice=voice;
+ utter.onstart=()=>{if(token!==speechToken)return;window.coreSpeaking=true;$('coreState').textContent='Vexon spricht'};
+ const finish=()=>{if(token!==speechToken)return;window.coreSpeaking=false;$('coreState').textContent='Bereit'};
+ utter.onend=finish;utter.onerror=finish;synth.speak(utter);
+}
+$('voiceLanguage').onchange=()=>{preferredVoice='';refreshVoices();saveVoice()};
+$('voiceChoice').onchange=()=>{preferredVoice=$('voiceChoice').value==='auto'?'':$('voiceChoice').value;saveVoice()};
+for(const id of ['autoSpeak','voiceRate','voicePitch'])$(id).onchange=saveVoice;
+$('testVoice').onclick=()=>speakAnswer(effectiveLanguage().startsWith('de')?'Vexon ist bereit. Alle Systeme stehen zur Verfügung.':'Vexon is ready. All systems are available.',true);
+$('stopVoice').onclick=stopSpeaking;
+$('coreStop').onclick=()=>{stopSpeaking();if(voiceActive)recognition?.stop()};
+$('coreReplay').onclick=()=>{const msgs=current()?.messages||[];const m=[...msgs].reverse().find(x=>x.role==='assistant'&&x.content);if(m)speakAnswer(m.content,true);else $('coreState').textContent='Noch keine Antwort vorhanden'};
+$('coreListen').onclick=()=>{stopSpeaking();if(!apiKey){$('coreState').textContent='Bitte zuerst im AI Chat Groq verbinden';return}if(!SpeechRecognition){$('coreState').textContent='Spracheingabe im Browser nicht verfügbar';return}if(generating){$('coreState').textContent='Antwort wird erstellt';return}$('voiceChat').click()};
+synth?.addEventListener('voiceschanged',refreshVoices);refreshVoices();
+
 // Decorative background geometry, generated without external assets.
 const ambient=$('ambientLines');
 if(ambient){
