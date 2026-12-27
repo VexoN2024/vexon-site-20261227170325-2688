@@ -1,0 +1,41 @@
+const MODEL = '@cf/openai/gpt-oss-20b';
+
+function json(data, status = 200) {
+  return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/status' && request.method === 'GET') {
+      return json({ service: 'vexon-core', model: MODEL });
+    }
+    if (url.pathname === '/api/chat') {
+      if (request.method !== 'POST') return json({ error: 'POST required' }, 405);
+      let data;
+      try { data = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
+      if (!Array.isArray(data.messages)) return json({ error: 'Messages required' }, 400);
+      const history = data.messages
+        .filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string')
+        .slice(-16)
+        .map(m => ({ role: m.role, content: m.content.slice(0, 6000) }));
+      while (history.length && history[0].role !== 'user') history.shift();
+      if (!history.length || history.at(-1).role !== 'user') return json({ error: 'User message required' }, 400);
+      const language = typeof data.language === 'string' && /^[a-z]{2}(-[A-Z]{2})?$/.test(data.language)
+        ? data.language : 'de-DE';
+      const messages = [{
+        role: 'system',
+        content: 'Du bist Vexon, ein hilfreicher Assistent für Programmierung. Antworte standardmäßig in der Sprache ' + language + '. Folge einer ausdrücklich gewünschten anderen Sprache. Erkläre Code verständlich und nutze bei Bedarf Markdown-Codeblöcke.'
+      }, ...history];
+      try {
+        const result = await env.AI.run(MODEL, { messages, max_tokens: 1024 });
+        const content = result?.response ?? result?.choices?.[0]?.message?.content;
+        if (typeof content !== 'string' || !content.trim()) return json({ error: 'Empty model response' }, 502);
+        return json({ content });
+      } catch {
+        return json({ error: 'Cloud AI unavailable or daily allowance exhausted' }, 503);
+      }
+    }
+    return env.ASSETS.fetch(request);
+  }
+};

@@ -67,7 +67,23 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 .extra-panel select{max-width:320px}.voice-live{border-color:#f472b6!important}
 @media(max-width:700px){#studioView .workspace{grid-template-columns:1fr}.top-tabs button{font-size:12px;padding:8px}.ambient-hud{opacity:.22}}
 </style>
-</head>
+<style>
+.shell{max-width:1600px}.hero{margin:20px 0 16px}.hero h1{font-size:clamp(34px,4vw,58px)}
+.core-workspace{display:grid;grid-template-columns:minmax(320px, .92fr) minmax(0,1.35fr);gap:18px;align-items:start}
+#corePanel{position:sticky;top:14px;min-width:0}#corePanel .core{min-height:500px;background:radial-gradient(ellipse at 50% 46%,#155e6970,#0a142be8 65%);border-color:#59c9d34d}
+#corePanel canvas{height:clamp(320px,38vw,610px);flex:none}
+#corePanel .core-head{padding:18px 20px}#corePanel .core-foot{flex-wrap:wrap}
+#corePanel .core{box-shadow:0 20px 70px #080d32aa,inset 0 0 55px #2dd4bf10}
+#corePanel .core-head span{border:1px solid #5eead455;border-radius:20px;padding:4px 9px;color:#8ef5e8}
+#corePanel .core-foot{background:linear-gradient(90deg,#153b4940,#27265c40)}
+#corePanel .actions{margin:0}#corePanel .actions button{flex:none}
+.core-workspace>div:not(#corePanel),.core-workspace>section{min-width:0}
+.chat-shell{grid-template-columns:1fr;min-height:0}.chat-side{border-right:0;border-bottom:1px solid var(--line);flex-direction:row;align-items:center;flex-wrap:wrap;padding:12px}
+.chat-side .chat-list{flex:1;min-width:100px;max-height:90px;flex-direction:row;flex-wrap:wrap}.chat-side .chat-hint{display:none}
+.chat-log{height:clamp(270px,43vh,530px)}.core-workspace #studioView .workspace,.core-workspace #studioView .lower{grid-template-columns:1fr}
+.extra-panel{background:linear-gradient(145deg,#142740e8,#0b1429e8)}
+@media(max-width:900px){.core-workspace{grid-template-columns:1fr}#corePanel{position:relative;top:0}#corePanel .core{min-height:0}#corePanel canvas{height:clamp(260px,55vw,420px)}}
+</style></head>
 <body>
 <div class="ambient-hud" aria-hidden="true"><svg viewBox="0 0 1500 850" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ambientStroke" x1="0" x2="1"><stop stop-color="#7af6e0" stop-opacity=".15"/><stop offset=".5" stop-color="#73a8ef" stop-opacity=".55"/><stop offset="1" stop-color="#a7a5ff" stop-opacity=".15"/></linearGradient></defs><g id="ambientLines"></g></svg></div><div class="backdrop" aria-hidden="true"></div>
 <div class="shell">
@@ -76,8 +92,12 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
  <div class="online"><span class="dot"></span> SYSTEM READY</div><time id="clock" class="clock">--:--:--</time>
 </header>
 <nav class="top-tabs" aria-label="Vexon Bereiche" role="tablist"><button role="tab" data-view="chatView" aria-controls="chatView" aria-selected="true">AI Chat</button><button role="tab" data-view="studioView" aria-controls="studioView" aria-selected="false">Code Studio</button><button role="tab" data-view="visualView" aria-controls="visualView" aria-selected="false">Visual Core</button><button role="tab" data-view="settingsView" aria-controls="settingsView" aria-selected="false">Einstellungen</button><button role="tab" data-view="desktopView" aria-controls="desktopView" aria-selected="false">Desktop App</button></nav>
-<section class="hero"><div><div class="eyebrow">Developer workspace</div><h1>Command Interface</h1><p>Cloud-KI-Chat, Visualisierung und CSS-Gradientenstudio.</p></div></section>
-<main>
+<section class="hero"><div><div class="eyebrow">Developer workspace</div><h1>Vexon Core</h1><p>KI-Workspace mit Sprache, Code und Visualisierung.</p></div></section>
+<main class="core-workspace"><div id="corePanel"><section class="panel core">
+ <div class="core-head"><div class="panel-title">02 / Core visualizer</div><span>3D · LIVE</span></div>
+ <canvas id="orb" aria-label="Animierte räumliche Darstellung eines leuchtenden Drahtgitterkerns" role="img"></canvas>
+ <div class="core-foot"><span id="coreState" role="status">Bereit</span><div class="actions"><button id="coreListen" type="button">🎙 Sprechen</button><button id="coreReplay" type="button">Antwort hören</button><button id="coreStop" type="button">Stopp</button><button id="motion" type="button">Pause</button></div></div>
+</section></div>
 <style>
 .chat-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:0;padding:0;margin-bottom:16px;min-height:460px}
 .chat-side{background:rgba(8,16,34,.5);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -121,11 +141,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
  </div>
 </section></div>
 
-<div id="visualView" hidden><section class="panel core">
- <div class="core-head"><div class="panel-title">02 / Core visualizer</div><span>3D · LIVE</span></div>
- <canvas id="orb" aria-label="Animierte räumliche Darstellung eines leuchtenden Drahtgitterkerns" role="img"></canvas>
- <div class="core-foot"><span id="coreState" role="status">Bereit</span><div class="actions"><button id="coreListen" type="button">🎙 Sprechen</button><button id="coreReplay" type="button">Antwort hören</button><button id="coreStop" type="button">Stopp</button><button id="motion" type="button">Pause</button></div></div>
-</section></div><div id="studioView" hidden><div class="workspace">
+<section id="visualView" class="panel extra-panel" hidden><div class="panel-title">Core controls</div><h2>Visual Core</h2><p>Der Kern bleibt während deiner Arbeit sichtbar. Starte die Spracheingabe oder höre die letzte Antwort direkt am Kern an.</p><div class="actions"><button id="openChat">Zum Chat</button><button id="openSettings">Stimme einstellen</button></div></section><div id="studioView" hidden><div class="workspace">
 <section class="panel">
  <div class="panel-title">01 / Controls</div>
  <label for="type">Gradienten-Typ</label><select id="type"><option value="linear">Linear</option><option value="radial">Radial</option></select>
@@ -258,7 +274,7 @@ new ResizeObserver(resize).observe(canvas);resize();requestAnimationFrame(frame)
 <script>
 // Browser-local model and conversation management.
 const CHAT_KEY='vexon-chat-v1';
-let chats=[],active=null,apiKey='',controller=null,generating=false;
+let chats=[],active=null,apiKey='',controller=null,generating=false,cloudReady=false;
 try{
  const saved=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');
  if(Array.isArray(saved))chats=saved.filter(c=>c&&typeof c.id==='string'&&Array.isArray(c.messages)).slice(0,30);
@@ -308,15 +324,15 @@ function renderChat(){
  const msgs=current()?.messages||[];
  if(!msgs.length){
   const empty=document.createElement('div');empty.className='chat-empty';
-  const tag=document.createElement('div');tag.className='eyebrow';tag.textContent='Local AI interface';
+  const tag=document.createElement('div');tag.className='eyebrow';tag.textContent='Vexon AI / Command';
   const h=document.createElement('h2');h.textContent='Wie kann ich helfen?';
-  const p=document.createElement('p');p.textContent='Starte das lokale Modell und schreibe eine Nachricht.';
+  const p=document.createElement('p');p.textContent='Verbinde den Cloud-Dienst und schreibe eine Nachricht.';
   empty.append(tag,h,p);log.append(empty);
  }else for(const m of msgs)log.append(messageNode(m));
  log.scrollTop=log.scrollHeight;
 }
 function updateButtons(){
- $('sendChat').disabled=!apiKey||generating||!$('prompt').value.trim();
+ $('sendChat').disabled=!(apiKey||cloudReady)||generating||!$('prompt').value.trim();
  $('stopChat').hidden=!generating;$('prompt').disabled=generating;
  $('disconnect').disabled=generating;
  renderList();
@@ -341,7 +357,7 @@ $('disconnect').onclick=()=>{
  updateButtons();
 };
 async function sendChat(){
- const value=$('prompt').value.trim();if(!value||!apiKey||generating)return;
+ const value=$('prompt').value.trim();if(!value||!(apiKey||cloudReady)||generating)return;
  const c=current()||makeChat();
  c.messages.push({role:'user',content:value});
  if(c.messages.length===1)c.title=value.slice(0,38)+(value.length>38?'…':'');
@@ -353,16 +369,17 @@ async function sendChat(){
  const body=$('chatLog').lastElementChild?.querySelector('.chat-text');
  if(body)body.textContent='Cloud-Antwort wird erstellt …';
  try{
-  const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
-   method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
-   body:JSON.stringify({model:'openai/gpt-oss-120b',messages,stream:true,max_completion_tokens:2048,reasoning_effort:'low'}),
+  const res=await fetch(cloudReady?new URL('api/chat',location.href):'https://api.groq.com/openai/v1/chat/completions',{
+   method:'POST',headers:cloudReady?{'Content-Type':'application/json'}:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
+   body:JSON.stringify({model:'openai/gpt-oss-120b',messages,language:effectiveLanguage(),stream:true,max_completion_tokens:2048,reasoning_effort:'low'}),
    signal:controller.signal
   });
   if(!res.ok){
    if(res.status===401)throw Error('API-Key ungültig. Bitte neu verbinden.');
    if(res.status===429)throw Error('Anfragelimit erreicht. Versuche es später erneut.');
-   throw Error('Groq meldet HTTP '+res.status+'.');
+   throw Error('Der KI-Dienst meldet HTTP '+res.status+'.');
   }
+  if(cloudReady){const data=await res.json();answer.content=String(data.content||'');if(!answer.content)throw Error('Keine Textantwort empfangen.')}else{
   if(!res.body)throw Error('Keine Antwort empfangen.');
   const reader=res.body.getReader(),decoder=new TextDecoder();let pending='',doneEvent=false;
   function consume(line){
@@ -382,6 +399,7 @@ async function sendChat(){
    if(done){if(pending)consume(pending.trimEnd());break}
   }
   if(doneEvent)await reader.cancel();
+  }
   if(!answer.content){c.messages.pop();$('modelStatus').textContent='Der Anbieter hat keine Textantwort geliefert. Bitte erneut versuchen.'}
  }catch(e){
   controllerWasAborted=true;if(!answer.content)c.messages.pop();
@@ -393,10 +411,12 @@ $('stopChat').onclick=()=>controller?.abort();
 $('prompt').oninput=updateButtons;
 $('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();void sendChat()}};
 renderChat();updateButtons();
+fetch(new URL('api/status',location.href),{headers:{Accept:'application/json'}}).then(r=>r.ok?r.json():null).then(s=>{if(s?.service!=='vexon-core')return;cloudReady=true;$('keyPanel').hidden=true;$('disconnect').hidden=true;$('modelBadge').textContent='Core online';$('modelStatus').textContent='Vexon Cloud verbunden. Keine Besucher-Keys erforderlich.';updateButtons()}).catch(()=>{});
 
 </script>
 <script>
 // Navigation and browser speech dictation.
+$('openChat').onclick=()=>showView('chatView');$('openSettings').onclick=()=>showView('settingsView');
 const tabIds=['chatView','studioView','visualView','settingsView','desktopView'];
 const tabs=[...document.querySelectorAll('[data-view]')];
 function showView(id){
@@ -419,7 +439,7 @@ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition
 $('voiceChat').onclick=()=>{
  if(voiceActive){recognition?.stop();return}
  if(!SpeechRecognition){$('modelStatus').textContent='Spracheingabe wird von diesem Browser nicht unterstützt. Versuche Chrome oder Edge.';return}
- if(!apiKey){$('modelStatus').textContent='Bitte zuerst Groq verbinden.';return}
+ if(!apiKey&&!cloudReady){$('modelStatus').textContent='Bitte zuerst einen Cloud-Dienst verbinden.';return}
  if(generating)return;
  stopSpeaking();const r=new SpeechRecognition();recognition=r;r.lang=effectiveLanguage();r.interimResults=true;r.continuous=false;
  const initial=$('prompt').value.trim();let finalText='',failed=false;
@@ -435,7 +455,7 @@ $('voiceChat').onclick=()=>{
  r.onerror=e=>{failed=true;$('modelStatus').textContent='Spracheingabe fehlgeschlagen: '+e.error+'. Prüfe die Mikrofonfreigabe.'};
  r.onend=()=>{
   $('coreState').textContent='Bereit';voiceActive=false;recognition=null;$('voiceChat').textContent='🎙 Sprechen & senden';updateButtons();
-  if(!failed&&finalText.trim()&&!generating&&apiKey){
+  if(!failed&&finalText.trim()&&!generating&&(apiKey||cloudReady)){
    $('prompt').value=[initial,finalText].filter(Boolean).join(' ').trim();void sendChat();
   }else if(!failed)$('modelStatus').textContent='Spracheingabe beendet.';
  };
@@ -503,7 +523,7 @@ $('testVoice').onclick=()=>speakAnswer(effectiveLanguage().startsWith('de')?'Vex
 $('stopVoice').onclick=stopSpeaking;
 $('coreStop').onclick=()=>{stopSpeaking();if(voiceActive)recognition?.stop()};
 $('coreReplay').onclick=()=>{const msgs=current()?.messages||[];const m=[...msgs].reverse().find(x=>x.role==='assistant'&&x.content);if(m)speakAnswer(m.content,true);else $('coreState').textContent='Noch keine Antwort vorhanden'};
-$('coreListen').onclick=()=>{stopSpeaking();if(!apiKey){$('coreState').textContent='Bitte zuerst im AI Chat Groq verbinden';return}if(!SpeechRecognition){$('coreState').textContent='Spracheingabe im Browser nicht verfügbar';return}if(generating){$('coreState').textContent='Antwort wird erstellt';return}$('voiceChat').click()};
+$('coreListen').onclick=()=>{stopSpeaking();if(!apiKey&&!cloudReady){$('coreState').textContent='Bitte zuerst den Cloud-Dienst verbinden';return}if(!SpeechRecognition){$('coreState').textContent='Spracheingabe im Browser nicht verfügbar';return}if(generating){$('coreState').textContent='Antwort wird erstellt';return}$('voiceChat').click()};
 synth?.addEventListener('voiceschanged',refreshVoices);refreshVoices();
 
 // Decorative background geometry, generated without external assets.

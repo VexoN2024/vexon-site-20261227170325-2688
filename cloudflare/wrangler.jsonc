@@ -1,0 +1,13 @@
+{
+  "name": "vexon-core",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-27",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "ai": {
+    "binding": "AI"
+  }
+}
