@@ -8,7 +8,29 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/status' && request.method === 'GET') {
-      return json({ service: 'vexon-core', model: MODEL });
+      return json({ service: 'vexon-core', model: MODEL, elevenLabs: Boolean(env.ELEVENLABS_API_KEY) });
+    }
+    if (url.pathname === '/api/speech') {
+      if (request.method !== 'POST') return json({ error: 'POST required' }, 405);
+      if (!env.ELEVENLABS_API_KEY) return json({ error: 'ElevenLabs not connected' }, 503);
+      let data;
+      try { data = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
+      if (typeof data.text !== 'string' || !data.text.trim()) return json({ error: 'Text required' }, 400);
+      const voice = env.ELEVENLABS_VOICE_ID || '6WwXjDDEMyNmFG95zycZ';
+      try {
+        const audio = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(voice), {
+          method: 'POST',
+          headers: { 'xi-api-key': env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+          body: JSON.stringify({
+            text: data.text.slice(0, 1200), model_id: 'eleven_multilingual_v2',
+            voice_settings: { stability: 0.65, similarity_boost: 0.75 }
+          })
+        });
+        if (!audio.ok) return json({ error: 'ElevenLabs speech unavailable' }, 502);
+        return new Response(audio.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } });
+      } catch {
+        return json({ error: 'ElevenLabs speech unavailable' }, 502);
+      }
     }
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return json({ error: 'POST required' }, 405);

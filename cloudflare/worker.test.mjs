@@ -27,3 +27,17 @@ test('invalid chat is rejected', async () => {
   }), {});
   assert.equal(response.status, 400);
 });
+
+test('speech reports when ElevenLabs is not connected', async () => {
+  const response = await worker.fetch(new Request('https://example.com/api/speech', {
+    method: 'POST', body: JSON.stringify({ text: 'Hallo' })
+  }), {});
+  assert.equal(response.status, 503);
+});
+
+test('status reports ElevenLabs availability', async () => {
+  const response = await worker.fetch(new Request('https://example.com/api/status'), {
+    ELEVENLABS_API_KEY: 'test-placeholder'
+  });
+  assert.equal((await response.json()).elevenLabs, true);
+});

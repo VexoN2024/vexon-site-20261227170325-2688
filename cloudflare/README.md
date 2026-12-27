@@ -16,6 +16,12 @@ Die GitHub-Pages-Adresse kann den Worker nicht automatisch als gleichen Ursprung
 
 Sprachausgabe und Mikrofon verwenden die Funktionen des Browsers. Verfügbare Stimmen hängen vom Gerät ab. Die automatische Sprachwahl nutzt die Browsereinstellungen. Die Sprache ist manuell umstellbar.
 
+## Sprachsteuerung und ElevenLabs
+
+Der Visual Core bietet einen Freihändig-Modus und Befehle wie „Öffne Einstellungen“, „Öffne Code Studio“ und „Pausiere Animation“. Die Befehle bedienen die Vexon-Oberfläche.
+
+Für ElevenLabs wird im Worker die Variable `ELEVENLABS_API_KEY` benötigt. Optional kann `ELEVENLABS_VOICE_ID` eine andere freigegebene Stimme auswählen. Standardmäßig ist die baritonale Stimme Eldrin vorgesehen. Ohne die Verbindung wird die Browserstimme verwendet. ElevenLabs berechnet Sprachgenerierung nach dem jeweiligen Tarif.
+
 ## Lokale Tests
 
 Mit `npm test` werden die Worker-Abläufe mit einem simulierten KI-Ergebnis geprüft. `npm run dev` nutzt für Workers AI eine Cloudflare-Verbindung und kann Kontingent verbrauchen.
