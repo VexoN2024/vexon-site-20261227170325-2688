@@ -63,8 +63,54 @@ a{color:var(--cyan);text-underline-offset:3px}.status{font-size:12px;color:var(-
  <div class="identity"><div class="emblem" aria-hidden="true"><svg width="29" height="29" viewBox="0 0 32 32" fill="none"><path d="M4 5L16 27 28 5M9 5l7 14 7-14" stroke="#5eead4" stroke-width="2.5" stroke-linejoin="round"/></svg></div><div><div class="brand">VEXON</div><div class="micro">Interface / 01</div></div></div>
  <div class="online"><span class="dot"></span> SYSTEM READY</div><time id="clock" class="clock">--:--:--</time>
 </header>
-<section class="hero"><div><div class="eyebrow">Developer workspace</div><h1>Command Interface</h1><p>Interaktives Visualisierungssystem und CSS-Gradientenstudio.</p></div></section>
+<section class="hero"><div><div class="eyebrow">Developer workspace</div><h1>Command Interface</h1><p>Lokaler KI-Chat, Visualisierung und CSS-Gradientenstudio.</p></div></section>
 <main>
+<style>
+.chat-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:0;padding:0;margin-bottom:16px;min-height:460px}
+.chat-side{background:rgba(8,16,34,.5);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px}
+.chat-side .panel-title{margin:0}.chat-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.chat-list button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:500}
+.chat-list button[aria-current=true]{border-color:var(--cyan);background:#16414b}
+.chat-main{min-width:0;display:flex;flex-direction:column}
+.chat-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.chat-top .panel-title{margin:0}.chat-log{height:clamp(240px,38vh,460px);overflow:auto;padding:16px 20px;scroll-behavior:auto}
+.chat-empty{padding:24px 0}.chat-empty h2{margin:6px 0;font-size:26px;letter-spacing:-.04em}
+.chat-message{padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin:0 0 12px;background:rgba(12,26,45,.68)}
+.chat-message.user{background:rgba(34,54,93,.7);margin-left:8%}
+.chat-message.assistant{margin-right:5%}
+.chat-label{font:700 11px ui-monospace,monospace;letter-spacing:.13em;color:var(--cyan);margin-bottom:6px}
+.chat-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.chat-compose{padding:14px 18px;border-top:1px solid var(--line)}
+.chat-compose textarea{min-height:74px;max-height:220px;resize:vertical;font:15px/1.5 system-ui,sans-serif}
+.chat-compose .actions{margin-top:8px}.chat-compose .actions button{flex:none}
+.chat-status{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.chat-status progress{width:100%;height:8px;accent-color:var(--cyan)}
+.chat-hint{font-size:12px;color:var(--muted)}
+@media(max-width:700px){.chat-shell{grid-template-columns:1fr}.chat-side{border-right:0;border-bottom:1px solid var(--line)}.chat-list{max-height:105px}.chat-log{height:300px;padding:12px}.chat-top,.chat-compose{padding:12px}}
+</style>
+<section class="panel chat-shell" aria-label="Vexon KI-Chat">
+ <aside class="chat-side">
+  <div class="panel-title">Chat archive</div>
+  <button class="primary" id="newChat">+ Neuer Chat</button>
+  <div class="chat-list" id="chatList"></div>
+  <button id="deleteChat">Chat löschen</button>
+  <span class="chat-hint">Verläufe bleiben in diesem Browser.</span>
+ </aside>
+ <div class="chat-main">
+  <div class="chat-top"><div class="panel-title">Vexon AI / Chat</div><span class="micro" id="modelBadge">Offline</span></div>
+  <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
+  <div class="chat-compose">
+   <div id="modelStatus" class="chat-status" role="status">Lokales KI-Modell noch nicht geladen. WebGPU und ein kompatibler Browser werden benötigt. Beim ersten Start werden etwa 1 GB oder mehr heruntergeladen.</div>
+   <progress id="loadProgress" max="1" value="0" hidden></progress>
+   <div class="actions"><button id="loadModel" class="primary">KI-Modell laden</button></div>
+   <label for="prompt">Nachricht an Vexon</label>
+   <textarea id="prompt" placeholder="Schreibe eine Nachricht …" maxlength="6000"></textarea>
+   <div class="actions"><button id="sendChat" class="primary" disabled>Senden ↑</button><button id="stopChat" hidden>Stoppen</button></div>
+   <div class="chat-hint">Enter sendet · Shift + Enter für eine neue Zeile</div>
+  </div>
+ </div>
+</section>
+
 <div class="workspace">
 <section class="panel">
  <div class="panel-title">01 / Controls</div>
@@ -189,6 +235,131 @@ function frame(t){if(!previous)previous=t;const dt=Math.min(50,t-previous);previ
 $('motion').textContent=playing?'Pause':'Start';
 $('motion').onclick=()=>{playing=!playing;$('motion').textContent=playing?'Pause':'Start';draw()};
 new ResizeObserver(resize).observe(canvas);resize();requestAnimationFrame(frame);
+</script>
+<script>
+// Browser-local model and conversation management.
+const CHAT_KEY='vexon-chat-v1';
+const MODEL='Qwen2.5-1.5B-Instruct-q4f16_1-MLC';
+let chats=[],active=null,engine=null,generating=false,loading=false;
+try{
+ const saved=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');
+ if(Array.isArray(saved))chats=saved.filter(c=>c&&typeof c.id==='string'&&Array.isArray(c.messages)).slice(0,30);
+}catch{}
+active=chats[0]?.id||null;
+function current(){return chats.find(c=>c.id===active)}
+function persist(){
+ try{localStorage.setItem(CHAT_KEY,JSON.stringify(chats.slice(0,30)))}
+ catch{$('modelStatus').textContent='Der Verlauf konnte nicht lokal gespeichert werden.'}
+}
+function makeChat(){
+ const c={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),title:'Neuer Chat',messages:[]};
+ chats.unshift(c);chats=chats.slice(0,30);active=c.id;return c;
+}
+function renderList(){
+ $('chatList').replaceChildren();
+ for(const c of chats){
+  const b=document.createElement('button');b.textContent=c.title||'Neuer Chat';b.title=b.textContent;
+  b.setAttribute('aria-current',String(c.id===active));b.disabled=generating;
+  b.onclick=()=>{if(generating)return;active=c.id;renderChat();renderList()};$('chatList').append(b);
+ }
+ $('newChat').disabled=generating;$('deleteChat').disabled=generating||!current();
+}
+function formatText(el,text){
+ el.replaceChildren();
+ String(text||'').split(String.fromCharCode(96).repeat(3)).forEach((part,i)=>{
+  if(i%2){
+   const pre=document.createElement('pre'),code=document.createElement('code');
+   pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#091322;border:1px solid #344964;border-radius:8px;padding:10px';
+   code.textContent=part.replace(/^[a-zA-Z0-9_+-]*\n/,'');pre.append(code);el.append(pre);
+  }else if(part){const p=document.createElement('div');p.textContent=part;el.append(p)}
+ });
+}
+function messageNode(m){
+ const box=document.createElement('div');box.className='chat-message '+(m.role==='user'?'user':'assistant');
+ const label=document.createElement('div');label.className='chat-label';label.textContent=m.role==='user'?'DU':'VEXON AI';
+ const body=document.createElement('div');body.className='chat-text';formatText(body,m.content);box.append(label,body);
+ if(m.role==='assistant'&&m.content){
+  const copy=document.createElement('button');copy.textContent='Kopieren';copy.style.cssText='margin-top:8px;font-size:12px;padding:4px 8px';
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText(m.content);copy.textContent='Kopiert'}catch{copy.textContent='Kopieren nicht verfügbar'}};
+  box.append(copy);
+ }
+ return box;
+}
+function renderChat(){
+ const log=$('chatLog');log.replaceChildren();
+ const msgs=current()?.messages||[];
+ if(!msgs.length){
+  const empty=document.createElement('div');empty.className='chat-empty';
+  const tag=document.createElement('div');tag.className='eyebrow';tag.textContent='Local AI interface';
+  const h=document.createElement('h2');h.textContent='Wie kann ich helfen?';
+  const p=document.createElement('p');p.textContent='Starte das lokale Modell und schreibe eine Nachricht.';
+  empty.append(tag,h,p);log.append(empty);
+ }else for(const m of msgs)log.append(messageNode(m));
+ log.scrollTop=log.scrollHeight;
+}
+function updateButtons(){
+ $('sendChat').disabled=!engine||generating||!$('prompt').value.trim();
+ $('stopChat').hidden=!generating;$('prompt').disabled=generating;
+ $('loadModel').disabled=loading||!!engine;
+ renderList();
+}
+$('newChat').onclick=()=>{if(generating)return;makeChat();persist();renderChat();updateButtons();$('prompt').focus()};
+$('deleteChat').onclick=()=>{
+ if(generating||!current()||!confirm('Diesen lokalen Chat löschen?'))return;
+ chats=chats.filter(c=>c.id!==active);active=chats[0]?.id||null;persist();renderChat();updateButtons();
+};
+$('loadModel').onclick=async()=>{
+ if(loading||engine)return;
+ if(!navigator.gpu){$('modelStatus').textContent='WebGPU ist in diesem Browser nicht verfügbar. Verwende einen kompatiblen aktuellen Browser und eine unterstützte GPU.';return}
+ loading=true;updateButtons();$('loadProgress').hidden=false;$('modelBadge').textContent='Loading';
+ try{
+  const webllm=await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
+  engine=await webllm.CreateMLCEngine(MODEL,{initProgressCallback:p=>{
+   $('loadProgress').value=Math.max(0,Math.min(1,p.progress||0));
+   $('modelStatus').textContent='Modell wird geladen · '+Math.round((p.progress||0)*100)+' %';
+  }});
+  $('modelStatus').textContent='Qwen 2.5 · 1.5B ist lokal geladen.';
+  $('modelBadge').textContent='Local AI ready';$('loadModel').hidden=true;$('prompt').focus();
+ }catch(e){
+  engine=null;$('modelBadge').textContent='Load failed';
+  $('modelStatus').textContent='Modell konnte nicht geladen werden. Prüfe Internetverbindung, freien Speicher und WebGPU. '+String(e.message||e);
+ }finally{loading=false;$('loadProgress').hidden=true;updateButtons()}
+};
+async function sendChat(){
+ const value=$('prompt').value.trim();if(!value||!engine||generating)return;
+ const c=current()||makeChat();
+ c.messages.push({role:'user',content:value});
+ if(c.messages.length===1)c.title=value.slice(0,38)+(value.length>38?'…':'');
+ const context=[];let remaining=6000;
+ for(const m of [...c.messages].reverse()){
+  if(!['user','assistant'].includes(m.role)||!m.content||remaining<=0)continue;
+  const content=String(m.content).slice(0,Math.min(remaining,4000));context.unshift({role:m.role,content});remaining-=content.length;
+ }
+ while(context.length&&context[0].role!=='user')context.shift();
+ const messages=[{role:'system',content:'Du bist Vexon, ein hilfreicher KI-Assistent. Antworte in der Sprache des Nutzers, standardmäßig auf Deutsch. Sei klar und ehrlich über Unsicherheit.'},...context];
+ const answer={role:'assistant',content:''};c.messages.push(answer);
+ $('prompt').value='';generating=true;persist();renderChat();updateButtons();
+ const last=$('chatLog').lastElementChild,body=last?.querySelector('.chat-text');
+ if(body)body.textContent='Antwort wird erstellt …';
+ try{
+  const stream=await engine.chat.completions.create({messages,stream:true,max_tokens:512,temperature:0.7});
+  for await(const chunk of stream){
+   answer.content+=chunk.choices[0]?.delta?.content||'';
+   if(body)body.textContent=answer.content;
+   $('chatLog').scrollTop=$('chatLog').scrollHeight;
+  }
+  if(!answer.content)c.messages.pop();
+ }catch(e){
+  if(!answer.content)c.messages.pop();
+  $('modelStatus').textContent='Antwort fehlgeschlagen: '+String(e.message||e);
+ }finally{generating=false;persist();renderChat();updateButtons()}
+}
+$('sendChat').onclick=()=>void sendChat();
+$('stopChat').onclick=()=>{if(generating&&engine)void engine.interruptGenerate()};
+$('prompt').oninput=updateButtons;
+$('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();void sendChat()}};
+renderChat();updateButtons();
+
 </script>
 </body>
 </html>
