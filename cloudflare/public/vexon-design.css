@@ -193,3 +193,14 @@ body {
   clip-path: inset(50%); white-space: nowrap;
 }
 .shell #corePanel [hidden] { display: none !important; }
+.error-reviewer #errorInput { width: 100%; min-height: 100px; resize: vertical; }
+.review-result, .review-entry {
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-raised); padding: 14px; margin-top: 12px;
+}
+.review-result p { margin-bottom: 0; }
+.review-heading, .review-entry {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.review-heading { margin-top: 24px; }
+.review-entry span { overflow-wrap: anywhere; min-width: 0; }
