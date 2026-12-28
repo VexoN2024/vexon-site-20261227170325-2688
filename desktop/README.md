@@ -24,4 +24,4 @@ Mit installiertem Rust:
     cargo build --release --manifest-path desktop/Cargo.toml
 
 Die Windows-EXE liegt anschließend unter `desktop/target/release/vexon-desktop.exe`. Der GitHub-Actions-Workflow „Build Vexon Rust Desktop“ erstellt ebenfalls eine Windows-EXE.
-Version 0.4.1 verwendet das dunkle Vexon-Website-Design mit warmen Graphitflächen, Pfirsich-Akzenten und abgestimmten Chatkarten.
+Version 0.4.2 verwendet das dunkle Vexon-Website-Design mit warmen Graphitflächen, Pfirsich-Akzenten und abgestimmten Chatkarten. Für KI und Sprachausgabe ist die Anmeldung mit VGPT-Konto und TOTP-Code erforderlich.

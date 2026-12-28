@@ -5,6 +5,7 @@ use serde_json::{json, Value};
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::Mutex;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     mpsc, Arc,
@@ -28,6 +29,8 @@ struct Message {
 }
 enum Event {
     Chat(Result<String, String>),
+    Auth(Result<String, String>),
+    LoggedOut,
     Heard(u64, Result<String, String>),
     Spoken(u64),
     Export(Result<String, String>),
@@ -77,6 +80,14 @@ struct App {
     hands_free: bool,
     animate: bool,
     language: String,
+    logged_in: bool,
+    auth_busy: bool,
+    auth_email: String,
+    auth_password: String,
+    auth_code: String,
+    auth_status: String,
+    http_client: reqwest::blocking::Client,
+    session_cookie: Arc<Mutex<Option<String>>>,
     tx: mpsc::Sender<Event>,
     rx: mpsc::Receiver<Event>,
     voice_cancel: Arc<AtomicBool>,
@@ -114,6 +125,17 @@ impl Default for App {
             hands_free: false,
             animate: true,
             language: "de-DE".into(),
+            logged_in: false,
+            auth_busy: false,
+            auth_email: String::new(),
+            auth_password: String::new(),
+            auth_code: String::new(),
+            auth_status: "Melde dich mit deinem VGPT-Konto an.".into(),
+            http_client: reqwest::blocking::Client::builder()
+                .timeout(Duration::from_secs(120))
+                .build()
+                .unwrap_or_else(|_| reqwest::blocking::Client::new()),
+            session_cookie: Arc::new(Mutex::new(None)),
             tx,
             rx,
             voice_cancel: Arc::new(AtomicBool::new(false)),
@@ -131,6 +153,78 @@ impl Default for App {
 }
 
 impl App {
+    fn login(&mut self) {
+        if self.auth_busy
+            || self.auth_email.trim().is_empty()
+            || self.auth_password.is_empty()
+            || self.auth_code.is_empty()
+        {
+            self.auth_status = "E-Mail, Passwort und Authenticator-Code eingeben.".into();
+            return;
+        }
+        self.auth_busy = true;
+        self.auth_status = "Anmeldung wird geprüft …".into();
+        let client = self.http_client.clone();
+        let session_cookie = self.session_cookie.clone();
+        let email = self.auth_email.trim().to_lowercase();
+        let password = std::mem::take(&mut self.auth_password);
+        let code = std::mem::take(&mut self.auth_code);
+        let tx = self.tx.clone();
+        thread::spawn(move || {
+            let result = (|| {
+                let response = client
+                    .post(format!("{API}/api/auth/login"))
+                    .json(&json!({"email":email,"password":password,"code":code}))
+                    .send()
+                    .map_err(|e| e.to_string())?;
+                let status = response.status();
+                let cookie = response
+                    .headers()
+                    .get(reqwest::header::SET_COOKIE)
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(|v| v.split(';').next())
+                    .map(str::to_owned);
+                let body: Value = response.json().map_err(|e| e.to_string())?;
+                if !status.is_success() {
+                    return Err(body["error"]
+                        .as_str()
+                        .unwrap_or("E-Mail, Passwort oder Zwei-Faktor-Code ungültig.")
+                        .to_owned());
+                }
+                if let Some(cookie) = cookie {
+                    *session_cookie
+                        .lock()
+                        .map_err(|_| "Sitzung konnte nicht gespeichert werden")? = Some(cookie);
+                }
+                Ok(body["user"]["email"].as_str().unwrap_or(&email).to_owned())
+            })();
+            let _ = tx.send(Event::Auth(result));
+        });
+    }
+    fn logout(&mut self) {
+        let client = self.http_client.clone();
+        let session_cookie = self.session_cookie.clone();
+        let cookie = session_cookie.lock().ok().and_then(|value| value.clone());
+        let tx = self.tx.clone();
+        self.auth_busy = true;
+        thread::spawn(move || {
+            if let Some(cookie) = cookie {
+                let _ = client
+                    .post(format!("{API}/api/auth/logout"))
+                    .header(reqwest::header::COOKIE, cookie)
+                    .send();
+            }
+            let _ = tx.send(Event::LoggedOut);
+        });
+        self.logged_in = false;
+        if let Ok(mut cookie) = self.session_cookie.lock() {
+            *cookie = None;
+        }
+        self.messages.clear();
+        self.draft.clear();
+        self.auth_status = "Du wurdest abgemeldet.".into();
+        self.view = View::Chat;
+    }
     fn stop_voice(&mut self) {
         self.voice_cancel.store(true, Ordering::SeqCst);
         self.voice_seq += 1;
@@ -166,10 +260,18 @@ impl App {
         self.status = "VGPT spricht".into();
         let tx = self.tx.clone();
         let language = self.language.clone();
+        let client = self.http_client.clone();
+        let session_cookie = self
+            .session_cookie
+            .lock()
+            .ok()
+            .and_then(|cookie| cookie.clone());
         thread::spawn(move || {
             let clean = spoken_text(&text);
             if !clean.is_empty() && !cancel.load(Ordering::SeqCst) {
-                if !eleven_speech(&clean, &cancel) && !cancel.load(Ordering::SeqCst) {
+                if !eleven_speech(&client, session_cookie.as_deref(), &clean, &cancel)
+                    && !cancel.load(Ordering::SeqCst)
+                {
                     let _ = system_speech(&clean, &language, &cancel);
                 }
             }
@@ -219,9 +321,15 @@ impl App {
             .map(|m| json!({"role":m.role,"content":m.content}))
             .collect();
         let language = self.language.clone();
+        let client = self.http_client.clone();
+        let cookie = self
+            .session_cookie
+            .lock()
+            .ok()
+            .and_then(|value| value.clone());
         let tx = self.tx.clone();
         thread::spawn(move || {
-            let result = request_chat(history, language);
+            let result = request_chat(client, cookie, history, language);
             let _ = tx.send(Event::Chat(result));
         });
     }
@@ -269,6 +377,25 @@ impl App {
     fn events(&mut self) {
         while let Ok(event) = self.rx.try_recv() {
             match event {
+                Event::Auth(result) => {
+                    self.auth_busy = false;
+                    match result {
+                        Ok(email) => {
+                            self.logged_in = true;
+                            self.auth_password.clear();
+                            self.auth_code.clear();
+                            self.status = format!("Angemeldet als {email}");
+                        }
+                        Err(error) => {
+                            self.auth_status = error;
+                            self.auth_code.clear();
+                        }
+                    }
+                }
+                Event::LoggedOut => {
+                    self.auth_busy = false;
+                    self.status = "Abgemeldet".into();
+                }
                 Event::Chat(result) => {
                     self.busy = false;
                     match result {
@@ -282,7 +409,14 @@ impl App {
                                 self.speak(answer);
                             }
                         }
-                        Err(error) => self.status = format!("KI nicht erreichbar: {error}"),
+                        Err(error) => {
+                            if error == "HTTP 401" {
+                                self.logged_in = false;
+                                self.auth_status =
+                                    "Sitzung abgelaufen. Bitte melde dich erneut an.".into();
+                            }
+                            self.status = format!("KI nicht erreichbar: {error}");
+                        }
                     }
                 }
                 Event::Heard(seq, result) if seq == self.voice_seq => {
@@ -502,13 +636,17 @@ fn export_clip(clip: &EditClip, output: &std::path::Path) -> Result<(), String> 
     }
 }
 
-fn request_chat(messages: Vec<Value>, language: String) -> Result<String, String> {
-    let client = reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(120))
-        .build()
-        .map_err(|e| e.to_string())?;
-    let response = client
-        .post(format!("{API}/api/chat"))
+fn request_chat(
+    client: reqwest::blocking::Client,
+    cookie: Option<String>,
+    messages: Vec<Value>,
+    language: String,
+) -> Result<String, String> {
+    let mut request = client.post(format!("{API}/api/chat"));
+    if let Some(cookie) = cookie {
+        request = request.header(reqwest::header::COOKIE, cookie);
+    }
+    let response = request
         .json(&json!({"messages":messages,"language":language}))
         .send()
         .map_err(|e| e.to_string())?;
@@ -608,21 +746,19 @@ fn system_speech(_: &str, _: &str, _: &AtomicBool) -> Result<String, String> {
     Err("Nicht verfügbar".into())
 }
 
-fn eleven_speech(text: &str, cancel: &AtomicBool) -> bool {
+fn eleven_speech(
+    client: &reqwest::blocking::Client,
+    cookie: Option<&str>,
+    text: &str,
+    cancel: &AtomicBool,
+) -> bool {
     #[cfg(target_os = "windows")]
     {
-        let client = match reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(30))
-            .build()
-        {
-            Ok(client) => client,
-            Err(_) => return false,
-        };
-        let response = match client
-            .post(format!("{API}/api/speech"))
-            .json(&json!({"text":text}))
-            .send()
-        {
+        let mut request = client.post(format!("{API}/api/speech"));
+        if let Some(cookie) = cookie {
+            request = request.header(reqwest::header::COOKIE, cookie);
+        }
+        let response = match request.json(&json!({"text":text})).send() {
             Ok(response) if response.status().is_success() => response,
             _ => return false,
         };
@@ -649,7 +785,7 @@ fn eleven_speech(text: &str, cancel: &AtomicBool) -> bool {
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = (text, cancel);
+        let _ = (client, cookie, text, cancel);
         false
     }
 }
@@ -730,6 +866,83 @@ fn core(ui: &mut egui::Ui, time: f64, active: bool, animate: bool) {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.events();
+        if !self.logged_in {
+            let page = Color32::from_rgb(25, 24, 22);
+            let surface = Color32::from_rgb(39, 36, 31);
+            let border = Color32::from_rgb(69, 64, 53);
+            let accent = Color32::from_rgb(240, 170, 135);
+            let muted = Color32::from_rgb(194, 185, 169);
+            egui::CentralPanel::default()
+                .frame(
+                    egui::Frame::new()
+                        .fill(page)
+                        .inner_margin(egui::Margin::same(24)),
+                )
+                .show(ctx, |ui| {
+                    ui.vertical_centered(|ui| {
+                        ui.add_space((ui.available_height() * 0.13).max(28.0));
+                        egui::Frame::new()
+                            .fill(surface)
+                            .stroke(Stroke::new(1.0_f32, border))
+                            .corner_radius(egui::CornerRadius::same(18))
+                            .inner_margin(egui::Margin::same(28))
+                            .show(ui, |ui| {
+                                ui.set_max_width(440.0);
+                                ui.heading(egui::RichText::new("VEXON").color(accent).strong());
+                                ui.label(
+                                    egui::RichText::new("VGPT 5.3.1  /  SECURE ACCESS")
+                                        .color(muted)
+                                        .monospace()
+                                        .small(),
+                                );
+                                ui.add_space(15.0);
+                                ui.heading("Anmelden");
+                                ui.label(
+                                    egui::RichText::new("E-Mail, Passwort und Authenticator-Code")
+                                        .color(muted),
+                                );
+                                ui.add_space(12.0);
+                                ui.label("E-Mail-Adresse");
+                                ui.text_edit_singleline(&mut self.auth_email);
+                                ui.label("Passwort");
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut self.auth_password)
+                                        .password(true),
+                                );
+                                ui.label("Authenticator- oder Wiederherstellungscode");
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut self.auth_code)
+                                        .hint_text("6-stelliger Code"),
+                                );
+                                if ui
+                                    .add_enabled(
+                                        !self.auth_busy,
+                                        egui::Button::new(if self.auth_busy {
+                                            "Prüfe Anmeldung …"
+                                        } else {
+                                            "Anmelden"
+                                        })
+                                        .fill(accent),
+                                    )
+                                    .clicked()
+                                {
+                                    self.login();
+                                }
+                                ui.add_space(8.0);
+                                ui.hyperlink_to(
+                                    "Konto erstellen und 2FA einrichten",
+                                    "https://vexon-core.pages.dev/",
+                                );
+                                ui.add_space(8.0);
+                                ui.label(
+                                    egui::RichText::new(&self.auth_status).color(muted).small(),
+                                );
+                            });
+                    });
+                });
+            ctx.request_repaint_after(Duration::from_millis(100));
+            return;
+        }
         if self.view == View::Video && !ctx.wants_keyboard_input() {
             let (left, right, shift, delete, undo, redo) = ctx.input(|i| {
                 (
@@ -782,7 +995,7 @@ impl eframe::App for App {
                 ui.horizontal(|ui| {
                     ui.heading(egui::RichText::new("VEXON").color(accent).strong());
                     ui.label(
-                        egui::RichText::new("VGPT 5.3.1  /  APP 0.4.1")
+                        egui::RichText::new("VGPT 5.3.1  /  APP 0.4.2")
                             .color(muted)
                             .monospace()
                             .small(),
@@ -953,6 +1166,9 @@ impl eframe::App for App {
                     if ui.button("Stimme testen").clicked() { self.speak("VGPT 5.3.1 ist bereit.".into()); }
                     ui.checkbox(&mut self.animate, "Core-Animation");
                     ui.label("Der Agent verwendet Vexon Cloud für KI-Antworten. Anhänge werden erst beim Senden übertragen.");
+                    ui.separator();
+                    ui.label(format!("Angemeldet als {}", self.auth_email));
+                    if ui.add_enabled(!self.auth_busy, egui::Button::new("Abmelden")).clicked() { self.logout(); }
                 }
             }
             ui.add_space(10.0);

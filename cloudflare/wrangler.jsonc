@@ -9,5 +9,34 @@
   },
   "ai": {
     "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "database_id": "86d25f85-2073-4e70-8b7f-44b77a1b99fa",
+      "binding": "AUTH_DB",
+      "database_name": "vexon-accounts",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "AUTH_LIMIT",
+      "namespace_id": "8600101",
+      "simple": {
+        "period": 60,
+        "limit": 10
+      }
+    },
+    {
+      "name": "CHAT_LIMIT",
+      "namespace_id": "8600102",
+      "simple": {
+        "period": 60,
+        "limit": 30
+      }
+    }
+  ],
+  "vars": {
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAHFwrR2b6UyARl5X"
   }
 }

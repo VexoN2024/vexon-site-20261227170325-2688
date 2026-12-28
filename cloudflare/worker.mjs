@@ -1,4 +1,5 @@
 const MODEL = '@cf/openai/gpt-oss-20b';
+import { currentUser, handleAuth } from './auth.mjs';
 
 function json(data, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -30,8 +31,10 @@ async function handle(request, env) {
     if (url.pathname === '/api/status' && request.method === 'GET') {
       return json({ service: 'vexon-core', model: MODEL, elevenLabs: Boolean(env.ELEVENLABS_API_KEY) });
     }
+    if (url.pathname.startsWith('/api/auth/')) return handleAuth(request, env, url.pathname);
     if (url.pathname === '/api/speech') {
       if (request.method !== 'POST') return json({ error: 'POST required' }, 405);
+      if (!await currentUser(request, env)) return json({ error: 'Bitte melde dich an.' }, 401);
       if (!env.ELEVENLABS_API_KEY) return json({ error: 'ElevenLabs not connected' }, 503);
       let data;
       try { data = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
@@ -54,6 +57,12 @@ async function handle(request, env) {
     }
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return json({ error: 'POST required' }, 405);
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: 'Bitte melde dich an.' }, 401);
+      if (env.CHAT_LIMIT) {
+        const limited = await env.CHAT_LIMIT.limit({ key: user.id });
+        if (!limited.success) return json({ error: 'Zu viele Nachrichten. Bitte warte kurz.' }, 429);
+      }
       let data;
       try { data = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
       if (!Array.isArray(data.messages)) return json({ error: 'Messages required' }, 400);
