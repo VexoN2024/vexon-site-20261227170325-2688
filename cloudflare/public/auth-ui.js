@@ -123,6 +123,11 @@
   $('authEnrollCode').addEventListener('keydown', event => { if (event.key === 'Enter') $('authVerifyTotp').click(); });
 
   async function init() {
+    if (location.pathname === '/admin' || location.pathname === '/admin/') {
+      gate.hidden = true;
+      shell.hidden = true;
+      return;
+    }
     if (location.hostname.endsWith('.github.io')) {
       $('authHeading').textContent = 'Sichere Anmeldung';
       $('authIntro').textContent = 'Anmelden und Konten erstellen kannst du auf der Cloudflare-Version.';

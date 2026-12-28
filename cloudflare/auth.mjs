@@ -1,5 +1,7 @@
 const SESSION_COOKIE = '__Host-vexon_session';
 const SETUP_COOKIE = '__Host-vexon_setup';
+const ADMIN_COOKIE = '__Host-vexon_admin';
+const ADMIN_SETUP_COOKIE = '__Host-vexon_admin_setup';
 const SESSION_SECONDS = 12 * 60 * 60;
 const SETUP_SECONDS = 10 * 60;
 const PBKDF2_ITERATIONS = 600_000;
@@ -157,6 +159,101 @@ export async function currentUser(request, env) {
   return { id: row.id, email: row.email };
 }
 
+async function createAdminSession(env, headers = new Headers()) {
+  const token = b64(randomBytes(32));
+  const now = Math.floor(Date.now() / 1000);
+  await env.AUTH_DB.prepare('INSERT INTO auth_admin_sessions (token_hash,created_at,last_seen_at,expires_at) VALUES (?,?,?,?)')
+    .bind(await sha256(token), now, now, now + SESSION_SECONDS).run();
+  headers.append('Set-Cookie', setCookie(ADMIN_COOKIE, token, SESSION_SECONDS));
+  return headers;
+}
+
+async function currentAdmin(request, env) {
+  const token = cookieValue(request, ADMIN_COOKIE);
+  if (!token || !env.AUTH_DB) return false;
+  const hash = await sha256(token), now = Math.floor(Date.now() / 1000);
+  const row = await env.AUTH_DB.prepare('SELECT last_seen_at,expires_at FROM auth_admin_sessions WHERE token_hash=?').bind(hash).first();
+  if (!row || row.expires_at <= now || row.last_seen_at <= now - 1800) {
+    if (row) await env.AUTH_DB.prepare('DELETE FROM auth_admin_sessions WHERE token_hash=?').bind(hash).run();
+    return false;
+  }
+  if (row.last_seen_at <= now - 300) await env.AUTH_DB.prepare('UPDATE auth_admin_sessions SET last_seen_at=? WHERE token_hash=?').bind(now, hash).run();
+  return true;
+}
+
+async function adminConfig(env) {
+  if (!env.AUTH_DB || !env.AUTH_MFA_KEY || !env.ADMIN_PASSWORD) return { enabled: false, totpReady: false };
+  const row = await env.AUTH_DB.prepare('SELECT enabled FROM auth_admin_totp WHERE id=1').first();
+  return { enabled: true, totpReady: row?.enabled === 1 };
+}
+
+async function validAdminPassword(value, env) {
+  if (!env.ADMIN_PASSWORD || typeof value !== 'string' || value.length > 256) return false;
+  return sameText(await sha256(value), await sha256(env.ADMIN_PASSWORD));
+}
+
+async function adminTotpSetup(request, env) {
+  if (await limited(env, request, 'admin-setup')) return json({ error: 'Zu viele Versuche. Bitte warte kurz.' }, 429);
+  let data;
+  try { data = await requestData(request); } catch { return json({ error: 'Ungültige Anfrage.' }, 400); }
+  if (!await validAdminPassword(data.password, env)) return json({ error: 'Admin-Passwort ungültig.' }, 401);
+  const now = Math.floor(Date.now() / 1000);
+  let row = await env.AUTH_DB.prepare('SELECT secret_encrypted,enabled,updated_at FROM auth_admin_totp WHERE id=1').first();
+  if (row?.enabled === 1) return json({ error: 'Admin-2FA ist bereits eingerichtet. Melde dich an.' }, 409);
+  if (row && row.updated_at <= now - SETUP_SECONDS) {
+    await env.AUTH_DB.prepare('DELETE FROM auth_admin_totp WHERE id=1 AND enabled=0').run();
+    row = null;
+  }
+  if (!row) {
+    const secret = base32(randomBytes(20));
+    const encrypted = await encryptTotp(secret, env);
+    await env.AUTH_DB.prepare('INSERT OR REPLACE INTO auth_admin_totp (id,secret_encrypted,enabled,updated_at) VALUES (1,?,0,?)').bind(encrypted, now).run();
+    row = { secret_encrypted: encrypted };
+  }
+  const secret = await decryptTotp(row.secret_encrypted, env);
+  const headers = new Headers();
+  headers.append('Set-Cookie', setCookie(ADMIN_SETUP_COOKIE, b64(randomBytes(24)), SETUP_SECONDS));
+  const label = encodeURIComponent('VGPT Admin');
+  return json({ totpSecret: secret, otpauthUri: `otpauth://totp/${label}:${label}?secret=${secret}&issuer=${label}&algorithm=SHA1&digits=6&period=30` }, 200, headers);
+}
+
+async function adminTotpVerify(request, env) {
+  if (await limited(env, request, 'admin-setup')) return json({ error: 'Zu viele Versuche. Bitte warte kurz.' }, 429);
+  let data;
+  try { data = await requestData(request); } catch { return json({ error: 'Ungültige Anfrage.' }, 400); }
+  if (!await validAdminPassword(data.password, env)) return json({ error: 'Admin-Passwort ungültig.' }, 401);
+  const setupToken = cookieValue(request, ADMIN_SETUP_COOKIE);
+  const row = await env.AUTH_DB.prepare('SELECT secret_encrypted,enabled,updated_at FROM auth_admin_totp WHERE id=1').first();
+  const now = Math.floor(Date.now() / 1000);
+  if (!setupToken || !row || row.enabled === 1 || row.updated_at <= now - SETUP_SECONDS) return json({ error: '2FA-Einrichtung abgelaufen. Starte erneut.' }, 401);
+  if (!await validTotp(await decryptTotp(row.secret_encrypted, env), String(data.code || ''))) return json({ error: 'Authenticator-Code stimmt nicht.' }, 400);
+  await env.AUTH_DB.prepare('UPDATE auth_admin_totp SET enabled=1,updated_at=? WHERE id=1').bind(now).run();
+  const headers = new Headers();
+  headers.append('Set-Cookie', clearCookie(ADMIN_SETUP_COOKIE));
+  await createAdminSession(env, headers);
+  return json({ ok: true }, 200, headers);
+}
+
+async function adminLogin(request, env) {
+  if (await limited(env, request, 'admin-login')) return json({ error: 'Zu viele Versuche. Bitte warte kurz.' }, 429);
+  let data;
+  try { data = await requestData(request); } catch { return json({ error: 'Ungültige Anfrage.' }, 400); }
+  if (!await validAdminPassword(data.password, env)) return json({ error: 'Passwort oder Authenticator-Code ungültig.' }, 401);
+  const row = await env.AUTH_DB.prepare('SELECT secret_encrypted,enabled FROM auth_admin_totp WHERE id=1').first();
+  if (!row || row.enabled !== 1) return json({ error: 'Richte zuerst die Admin-2FA ein.' }, 409);
+  if (!await validTotp(await decryptTotp(row.secret_encrypted, env), String(data.code || ''))) return json({ error: 'Passwort oder Authenticator-Code ungültig.' }, 401);
+  const headers = await createAdminSession(env);
+  return json({ ok: true }, 200, headers);
+}
+
+async function adminLogout(request, env) {
+  const token = cookieValue(request, ADMIN_COOKIE);
+  if (token) await env.AUTH_DB.prepare('DELETE FROM auth_admin_sessions WHERE token_hash=?').bind(await sha256(token)).run();
+  const headers = new Headers();
+  headers.append('Set-Cookie', clearCookie(ADMIN_COOKIE));
+  return json({ ok: true }, 200, headers);
+}
+
 async function authRegister(request, env) {
   if (await limited(env, request, 'register')) return json({ error: 'Zu viele Versuche. Bitte warte kurz.' }, 429);
   if (!env.AUTH_DB || !env.AUTH_MFA_KEY || !env.TURNSTILE_SECRET || !env.TURNSTILE_SITE_KEY) return json({ error: 'Anmeldung ist noch nicht konfiguriert.' }, 503);
@@ -276,6 +373,12 @@ export async function handleAuth(request, env, pathname) {
     const allowedOrigins = new Set(['https://vexon-core.pages.dev', 'https://vexon-core.vexon-core.workers.dev']);
     if (origin && !allowedOrigins.has(origin)) return json({ error: 'Ungültige Anfrage.' }, 403);
   }
+  if (pathname === '/api/auth/admin/config' && request.method === 'GET') return json(await adminConfig(env));
+  if (pathname === '/api/auth/admin/setup' && request.method === 'POST') return adminTotpSetup(request, env);
+  if (pathname === '/api/auth/admin/setup/verify' && request.method === 'POST') return adminTotpVerify(request, env);
+  if (pathname === '/api/auth/admin/login' && request.method === 'POST') return adminLogin(request, env);
+  if (pathname === '/api/auth/admin/me' && request.method === 'GET') return (await currentAdmin(request, env)) ? json({ admin: true }) : json({ admin: false }, 401);
+  if (pathname === '/api/auth/admin/logout' && request.method === 'POST') return adminLogout(request, env);
   if (pathname === '/api/auth/config' && request.method === 'GET') {
     return json({ enabled: !!(env.AUTH_DB && env.AUTH_MFA_KEY && env.TURNSTILE_SECRET && env.TURNSTILE_SITE_KEY), turnstileSiteKey: env.TURNSTILE_SITE_KEY || '', githubAvailable: false });
   }
