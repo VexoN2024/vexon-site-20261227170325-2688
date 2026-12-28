@@ -393,19 +393,19 @@ fn core(ui: &mut egui::Ui, time: f64, active: bool, animate: bool) {
     let center = rect.center();
     let r = width * 0.38;
     let phase = if animate { time as f32 * 0.25 } else { 0.0 };
-    let cyan = Color32::from_rgb(102, 228, 211);
-    let blue = Color32::from_rgb(167, 165, 255);
-    painter.rect_filled(rect, 14.0, Color32::from_rgb(17, 23, 36));
+    let cyan = Color32::from_rgb(240, 170, 135);
+    let blue = Color32::from_rgb(255, 191, 158);
+    painter.rect_filled(rect, 14.0, Color32::from_rgb(25, 24, 22));
     let glow_center = center + Vec2::new(0.0, -width * 0.08);
     for i in (0..16).rev() {
         let t = i as f32 / 15.0;
         let mix = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t) as u8;
-        let color = Color32::from_rgb(mix(23, 17), mix(55, 23), mix(74, 36));
+        let color = Color32::from_rgb(mix(72, 25), mix(49, 24), mix(38, 22));
         painter.circle_filled(glow_center, width * (0.10 + 0.78 * t), color);
     }
     for i in 1..=12 {
         painter.circle_stroke(center, r * i as f32 / 10.0,
-            Stroke::new(1.0, Color32::from_rgba_unmultiplied(102, 228, 211, 40)));
+            Stroke::new(1.0, Color32::from_rgba_unmultiplied(240, 170, 135, 40)));
     }
     for i in 0..120 {
         let a = i as f32 * std::f32::consts::TAU / 120.0;
@@ -457,7 +457,7 @@ impl eframe::App for App {
         egui::TopBottomPanel::top("top").show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.heading(egui::RichText::new("VEXON").color(Color32::from_rgb(240, 170, 135)).strong());
-                ui.label("NATIVE CORE  /  0.4");
+                ui.label("NATIVE CORE  /  0.4.1");
             });
         });
         egui::SidePanel::left("sidebar").default_width(260.0).min_width(180.0).show(ctx, |ui| {

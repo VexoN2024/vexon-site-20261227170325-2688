@@ -234,3 +234,36 @@ body {
   .shell .core-workspace .chat-shell { height: calc(100dvh - 150px); min-height: 320px; }
   .shell .core-workspace .chat-shell:has(.chat-empty) { height: auto; min-height: 0; }
 }
+
+/* Keep every workspace area on the same charcoal and peach palette. */
+:root { --cyan: var(--accent); --blue: var(--accent); }
+.shell .workspace-status.online-ready::before { background: var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent); }
+.shell .chat-menu[open] summary, .shell .chat-menu summary:hover { border-color: var(--accent); }
+.shell .chat-menu-items { background: var(--surface); border-color: var(--border); }
+.shell .chat-menu-items button:hover, .shell .message-actions button:hover { background: var(--surface-hover); border-color: var(--accent); }
+.shell .workspace-dialog, .shell .workspace-dialog input { border-color: var(--border); background: var(--surface); }
+.shell .workspace-dialog::backdrop { background: #080706b0; }
+.shell .core-telemetry { background: var(--surface); }
+.shell .chat-text th { background: var(--surface-raised); }
+.shell .chat-text blockquote { border-color: var(--accent); }
+.shell .studio-switch button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.shell .extra-panel { background: var(--surface); }
+.shell .extra-panel a.btn { color: #191816; background: var(--accent); border-color: var(--accent); }
+.shell .extra-panel a.btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.shell #corePanel .core {
+  background: radial-gradient(ellipse at 50% 42%, #483126 0%, #302c25 52%, #191816 100%);
+  border-color: var(--border); color: var(--text);
+}
+.shell #corePanel .core-head .panel-title, .shell #corePanel .core-head span { color: var(--text); }
+.shell #corePanel .core-head span { border-color: var(--border); }
+.shell #corePanel .core-head .panel-title::before { background: var(--accent); }
+.shell #corePanel .core-foot { background: linear-gradient(90deg, #48312655, #302c2555); color: var(--muted); }
+.shell #corePanel button:not(.primary) { background: var(--surface); border-color: var(--border); color: var(--text); }
+.shell #corePanel button:not(.primary):hover { background: var(--surface-hover); border-color: var(--accent); }
+.shell #corePanel[data-mode="thinking"] .core,
+.shell #corePanel[data-mode="listening"] .core,
+.shell #corePanel[data-mode="speaking"] .core { border-color: var(--accent); box-shadow: 0 0 24px #f0aa8730; }
+.shell #corePanel[data-mode="thinking"] .core-head span { color: var(--accent); border-color: var(--accent); }
+.shell .voice-live { border-color: var(--accent) !important; }
+.shell .bars i { background: linear-gradient(#ffbf9e, #914328); }
+.shell .swatch { border-color: var(--border); }
