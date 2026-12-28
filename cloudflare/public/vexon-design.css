@@ -1,4 +1,4 @@
-/* Vexon workspace surfaces. The visual core retains its original palette and renderer. */
+/* Vexon workspace surfaces use the same warm charcoal and peach palette throughout. */
 :root {
   color-scheme: light;
   --page: #faf8f3;
@@ -17,7 +17,7 @@
   --line: var(--border);
   --panel: var(--surface);
   --cyan: var(--accent);
-  --blue: #765d95;
+  --blue: #914328;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -134,15 +134,15 @@ body {
 .shell .core-telemetry strong { color: var(--text); }
 .shell .core-telemetry span { color: var(--muted); }
 .shell #corePanel .core {
-  background: radial-gradient(ellipse at 50% 42%, #17374a 0%, #131c30 52%, #111724 100%);
-  border-color: #34445c; color: #e3f3ff;
+  background: radial-gradient(ellipse at 50% 42%, #483126 0%, #302c25 52%, #27241f 100%);
+  border-color: #454035; color: #f3eee4;
 }
-.shell #corePanel .core-head .panel-title { color: #e3f3ff; }
-.shell #corePanel .core-head .panel-title::before { background: #66e4d3; }
-.shell #corePanel .core-head span { color: #8ef5e8; border-color: #37635f; }
-.shell #corePanel .core-foot { background: #10172788; color: #b7c8dd; }
-.shell #corePanel button:not(.primary) { background: #1b2435; border-color: #34415a; color: #e9edf7; }
-.shell #corePanel button:not(.primary):hover { background: #263148; }
+.shell #corePanel .core-head .panel-title { color: #f3eee4; }
+.shell #corePanel .core-head .panel-title::before { background: #f0aa87; }
+.shell #corePanel .core-head span { color: #ffbf9e; border-color: #454035; }
+.shell #corePanel .core-foot { background: #211f1b88; color: #c2b9a9; }
+.shell #corePanel button:not(.primary) { background: #302c25; border-color: #454035; color: #f3eee4; }
+.shell #corePanel button:not(.primary):hover { background: #3a352c; }
 .shell #corePanel .chat-hint { color: var(--muted); }
 .shell .workspace-sidebar .theme-control {
   display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 10px;
