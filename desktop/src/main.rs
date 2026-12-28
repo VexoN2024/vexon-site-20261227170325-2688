@@ -393,12 +393,19 @@ fn core(ui: &mut egui::Ui, time: f64, active: bool, animate: bool) {
     let center = rect.center();
     let r = width * 0.38;
     let phase = if animate { time as f32 * 0.25 } else { 0.0 };
-    let cyan = Color32::from_rgb(77, 227, 215);
-    let blue = Color32::from_rgb(121, 132, 255);
-    painter.rect_filled(rect, 14.0, Color32::from_rgb(8, 17, 34));
+    let cyan = Color32::from_rgb(102, 228, 211);
+    let blue = Color32::from_rgb(167, 165, 255);
+    painter.rect_filled(rect, 14.0, Color32::from_rgb(17, 23, 36));
+    let glow_center = center + Vec2::new(0.0, -width * 0.08);
+    for i in (0..16).rev() {
+        let t = i as f32 / 15.0;
+        let mix = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t) as u8;
+        let color = Color32::from_rgb(mix(23, 17), mix(55, 23), mix(74, 36));
+        painter.circle_filled(glow_center, width * (0.10 + 0.78 * t), color);
+    }
     for i in 1..=12 {
         painter.circle_stroke(center, r * i as f32 / 10.0,
-            Stroke::new(1.0, Color32::from_rgba_unmultiplied(55, 169, 195, 40)));
+            Stroke::new(1.0, Color32::from_rgba_unmultiplied(102, 228, 211, 40)));
     }
     for i in 0..120 {
         let a = i as f32 * std::f32::consts::TAU / 120.0;
@@ -449,7 +456,7 @@ impl eframe::App for App {
         let time = ctx.input(|i| i.time);
         egui::TopBottomPanel::top("top").show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.heading(egui::RichText::new("VEXON").color(Color32::from_rgb(77, 227, 215)).strong());
+                ui.heading(egui::RichText::new("VEXON").color(Color32::from_rgb(240, 170, 135)).strong());
                 ui.label("NATIVE CORE  /  0.4");
             });
         });
@@ -589,7 +596,7 @@ fn editor_ui(ui: &mut egui::Ui, app: &mut App) {
         let width = (total * pixels_per_second).max(viewport).max(320.0);
         let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 112.0), egui::Sense::click_and_drag());
         let painter = ui.painter_at(rect);
-        painter.rect_filled(rect, 8.0, Color32::from_rgb(25, 26, 34));
+        painter.rect_filled(rect, 8.0, Color32::from_rgb(32, 30, 26));
         let step = if pixels_per_second > 70.0 { 1.0 } else if pixels_per_second > 24.0 { 2.0 } else { 5.0 };
         let mut tick = 0.0;
         while tick <= total {
@@ -604,11 +611,11 @@ fn editor_ui(ui: &mut egui::Ui, app: &mut App) {
             let left = rect.left() + cursor * pixels_per_second;
             let right = left + (clip.length() * pixels_per_second).max(10.0);
             let r = egui::Rect::from_min_max(Pos2::new(left, rect.top() + 31.0), Pos2::new(right, rect.bottom() - 8.0));
-            let color = if app.edit_selected == Some(i) { Color32::from_rgb(89, 73, 139) } else { Color32::from_rgb(58, 55, 83) };
-            painter.rect_filled(r, 5.0, color); painter.rect_stroke(r, 5.0, Stroke::new(1.0, Color32::from_rgb(167, 154, 255)), egui::StrokeKind::Inside);
-            painter.text(r.left_center() + Vec2::new(12.0, 0.0), Align2::LEFT_CENTER, &clip.name, FontId::proportional(11.0), Color32::WHITE);
-            painter.rect_filled(egui::Rect::from_min_max(r.min, Pos2::new(r.left() + 9.0, r.bottom())), 4.0, Color32::from_rgb(213, 202, 255));
-            painter.rect_filled(egui::Rect::from_min_max(Pos2::new(r.right() - 9.0, r.top()), r.max), 4.0, Color32::from_rgb(213, 202, 255));
+            let color = if app.edit_selected == Some(i) { Color32::from_rgb(72, 49, 38) } else { Color32::from_rgb(48, 44, 37) };
+            painter.rect_filled(r, 5.0, color); painter.rect_stroke(r, 5.0, Stroke::new(1.0, Color32::from_rgb(69, 64, 53)), egui::StrokeKind::Inside);
+            painter.text(r.left_center() + Vec2::new(12.0, 0.0), Align2::LEFT_CENTER, &clip.name, FontId::proportional(11.0), Color32::from_rgb(243, 238, 228));
+            painter.rect_filled(egui::Rect::from_min_max(r.min, Pos2::new(r.left() + 9.0, r.bottom())), 4.0, Color32::from_rgb(240, 170, 135));
+            painter.rect_filled(egui::Rect::from_min_max(Pos2::new(r.right() - 9.0, r.top()), r.max), 4.0, Color32::from_rgb(240, 170, 135));
             clip_rects.push((i, r)); cursor += clip.length();
         }
         if response.drag_started() {
@@ -649,7 +656,7 @@ fn editor_ui(ui: &mut egui::Ui, app: &mut App) {
             }
         }
         let head_x = rect.left() + app.edit_playhead * pixels_per_second;
-        painter.line_segment([Pos2::new(head_x, rect.top()), Pos2::new(head_x, rect.bottom())], Stroke::new(2.0, Color32::from_rgb(211, 202, 255)));
+            painter.line_segment([Pos2::new(head_x, rect.top()), Pos2::new(head_x, rect.bottom())], Stroke::new(2.0, Color32::from_rgb(240, 170, 135)));
     });
     if let Some(i) = app.edit_selected.filter(|i| *i < app.edit_clips.len()) {
         ui.separator();
@@ -688,13 +695,55 @@ fn open_media(path: &std::path::Path) -> std::io::Result<()> {
     { Command::new("xdg-open").arg(path).spawn().map(|_| ()) }
 }
 
+fn vexon_visuals() -> egui::Visuals {
+    let mut visuals = egui::Visuals::dark();
+    let page = Color32::from_rgb(25, 24, 22);
+    let sidebar = Color32::from_rgb(33, 31, 27);
+    let surface = Color32::from_rgb(39, 36, 31);
+    let raised = Color32::from_rgb(48, 44, 37);
+    let hover = Color32::from_rgb(58, 53, 44);
+    let border = Color32::from_rgb(69, 64, 53);
+    let text = Color32::from_rgb(243, 238, 228);
+    let muted = Color32::from_rgb(194, 185, 169);
+    let accent = Color32::from_rgb(240, 170, 135);
+    let accent_soft = Color32::from_rgb(72, 49, 38);
+    visuals.window_fill = page;
+    visuals.panel_fill = sidebar;
+    visuals.extreme_bg_color = page;
+    visuals.faint_bg_color = raised;
+    visuals.code_bg_color = Color32::from_rgb(32, 30, 26);
+    visuals.override_text_color = Some(text);
+    visuals.weak_text_color = Some(muted);
+    visuals.hyperlink_color = accent;
+    visuals.window_stroke = Stroke::new(1.0, border);
+    visuals.selection.bg_fill = accent_soft;
+    visuals.selection.stroke = Stroke::new(1.0, accent);
+    visuals.widgets.noninteractive.bg_fill = surface;
+    visuals.widgets.noninteractive.weak_bg_fill = surface;
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, border);
+    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, muted);
+    visuals.widgets.inactive.bg_fill = raised;
+    visuals.widgets.inactive.weak_bg_fill = raised;
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, border);
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, text);
+    visuals.widgets.hovered.bg_fill = hover;
+    visuals.widgets.hovered.weak_bg_fill = hover;
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, accent);
+    visuals.widgets.hovered.fg_stroke = Stroke::new(1.5, text);
+    visuals.widgets.active.bg_fill = accent;
+    visuals.widgets.active.weak_bg_fill = accent;
+    visuals.widgets.active.bg_stroke = Stroke::new(1.0, accent);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.5, page);
+    visuals
+}
+
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1050.0, 720.0]).with_min_inner_size([650.0, 450.0]),
         ..Default::default()
     };
     eframe::run_native("Vexon Core", options, Box::new(|cc| {
-        cc.egui_ctx.set_visuals(egui::Visuals::dark());
+            cc.egui_ctx.set_visuals(vexon_visuals());
         Ok(Box::new(App::default()))
     }))
 }
