@@ -1,10 +1,10 @@
 .auth-gate {
-  min-height: 100dvh; display: grid; place-items: center; padding: 28px 16px;
-  background: radial-gradient(ellipse at 50% 0%, #302c25 0, transparent 38%), var(--page);
+  position: relative; z-index: 2; min-height: 100dvh; display: grid; place-items: center; padding: 28px 16px;
+  background: radial-gradient(ellipse at 50% 8%, #302c25 0, #191816 47%);
 }
 .auth-card {
   width: min(100%, 470px); padding: 30px; border: 1px solid var(--border); border-radius: 20px;
-  background: var(--surface); color: var(--text); box-shadow: 0 24px 80px #08070638;
+  background: #27241f; color: #f3eee4; box-shadow: 0 24px 80px #08070670;
 }
 .auth-brand { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 800; letter-spacing: .12em; }
 .auth-brand small { display: block; margin-top: 3px; color: var(--muted); font: 10px ui-monospace, monospace; letter-spacing: .14em; }
