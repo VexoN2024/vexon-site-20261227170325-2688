@@ -7,7 +7,7 @@ const originalSendChat = sendChat;
 const voiceMode = $('coreListen');
 const voiceInfo = document.createElement('p');
 voiceInfo.className = 'chat-hint';
-voiceInfo.textContent = 'Sprachausgabe: Browserstimme';
+voiceInfo.textContent = 'Sprachausgabe: Piper JARVIS (englisches Community-Modell, wird beim ersten Vorlesen geladen).';
 $('settingsView').append(voiceInfo);
 $('agentOpenChat').onclick = () => showView('chatView');
 let textAttachment = null;
@@ -35,7 +35,6 @@ $('textFile').onchange = async () => {
 };
 fetch(new URL('api/status', location.href)).then(r => r.ok ? r.json() : null).then(s => {
   elevenAvailable = Boolean(s?.elevenLabs);
-  voiceInfo.textContent = elevenAvailable ? 'Sprachausgabe: ElevenLabs' : 'Sprachausgabe: Browserstimme. ElevenLabs ist noch nicht verbunden.';
 }).catch(() => {});
 
 function setHandsFree(enabled) {
