@@ -18,10 +18,8 @@ for (const name of ['ort-wasm.wasm', 'ort-wasm-simd.wasm', 'ort-wasm-threaded.wa
 
 async function handle(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/admin' || url.pathname === '/admin/') {
-      const home = new URL('/', request.url);
-      return env.ASSETS.fetch(new Request(home, request));
-    }
+    if (url.pathname === '/admin') return Response.redirect(new URL('/admin/', request.url), 308);
+    if (url.pathname === '/admin/') return env.ASSETS.fetch(new Request(new URL('/admin/index.html', request.url), request));
     const voiceFile = voiceFiles[url.pathname];
     if (voiceFile && request.method === 'GET') {
       try {
