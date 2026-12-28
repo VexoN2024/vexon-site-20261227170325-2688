@@ -1,0 +1,1 @@
+ALTER TABLE auth_admin_totp ADD COLUMN email TEXT NOT NULL DEFAULT '';

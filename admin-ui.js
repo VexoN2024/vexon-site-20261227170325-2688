@@ -3,7 +3,7 @@
   const api = path => new URL(path, window.VEXON_API_BASE || location.origin + '/');
   const root = document.createElement('main');
   root.className = 'auth-gate';
-  root.innerHTML = '<section class="auth-card" aria-labelledby="adminTitle"><div class="auth-brand"><span class="auth-mark">V</span><span>VEXON <small>ADMIN ACCESS</small></span></div><p class="auth-eyebrow">PRIVATER BEREICH</p><h1 id="adminTitle">Admin anmelden</h1><p class="auth-intro" id="adminIntro">Passwort und Authenticator-Code eingeben.</p><form class="auth-form" id="adminForm"><label for="adminPassword">Admin-Passwort</label><input id="adminPassword" type="password" autocomplete="current-password" required><div id="adminCodeField"><label for="adminCode">6-stelliger Authenticator-Code</label><input id="adminCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div><button class="auth-button" id="adminSubmit" type="submit">Anmelden</button></form><section id="adminSetup" hidden><p>Scanne den Schlüssel mit deiner Authenticator-App. Speichere ihn privat.</p><div class="auth-secret"><code id="adminSecret"></code><button id="adminCopy" type="button">Kopieren</button></div><label for="adminSetupCode">Aktueller 6-stelliger Code</label><input id="adminSetupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button class="auth-button" id="adminVerify" type="button">2FA aktivieren</button></section><p id="adminStatus" class="auth-status" role="status" aria-live="polite"></p><p class="auth-footnote">Admin-Sitzung läuft nach Inaktivität ab.</p></section>';
+  root.innerHTML = '<section class="auth-card" aria-labelledby="adminTitle"><div class="auth-brand"><span class="auth-mark">V</span><span>VEXON <small>ADMIN ACCESS</small></span></div><p class="auth-eyebrow">PRIVATER BEREICH</p><h1 id="adminTitle">Admin anmelden</h1><p class="auth-intro" id="adminIntro">E-Mail, Passwort und Authenticator-Code eingeben.</p><form class="auth-form" id="adminForm"><label for="adminEmail">Admin-E-Mail</label><input id="adminEmail" type="email" autocomplete="username" maxlength="254" required><label for="adminPassword">Admin-Passwort</label><input id="adminPassword" type="password" autocomplete="current-password" required><div id="adminCodeField"><label for="adminCode">6-stelliger Authenticator-Code</label><input id="adminCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div><button class="auth-button" id="adminSubmit" type="submit">Anmelden</button></form><section id="adminSetup" hidden><p>In Authy „Konto hinzufügen“ wählen, den Schlüssel manuell eingeben und VGPT Admin nennen. Authy zeigt danach den 6-stelligen Code.</p><div class="auth-secret"><code id="adminSecret"></code><button id="adminCopy" type="button">Kopieren</button></div><label for="adminSetupCode">Aktueller 6-stelliger Code aus Authy</label><input id="adminSetupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button class="auth-button" id="adminVerify" type="button">2FA aktivieren</button></section><p id="adminStatus" class="auth-status" role="status" aria-live="polite"></p><p class="auth-footnote">Admin-Sitzung läuft nach Inaktivität ab.</p></section>';
   document.body.append(root);
   const $ = id => document.getElementById(id);
   let setupMode = false;
@@ -34,7 +34,7 @@
     try {
       if (setupMode) {
         passwordForSetup = password;
-        const response = await fetch(api('api/auth/admin/setup'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+        const response = await fetch(api('api/auth/admin/setup'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('adminEmail').value.trim().toLowerCase(), password }) });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || '2FA konnte nicht eingerichtet werden.');
         $('adminForm').hidden = true;
@@ -42,7 +42,7 @@
         $('adminSecret').textContent = result.totpSecret;
         say('Füge VGPT Admin in deiner Authenticator-App hinzu.');
       } else {
-        const response = await fetch(api('api/auth/admin/login'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password, code: $('adminCode').value }) });
+        const response = await fetch(api('api/auth/admin/login'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('adminEmail').value.trim().toLowerCase(), password, code: $('adminCode').value }) });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Admin-Anmeldung fehlgeschlagen.');
         showAdmin();
@@ -53,7 +53,7 @@
   $('adminVerify').onclick = async () => {
     $('adminVerify').disabled = true;
     try {
-      const response = await fetch(api('api/auth/admin/setup/verify'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: passwordForSetup, code: $('adminSetupCode').value }) });
+      const response = await fetch(api('api/auth/admin/setup/verify'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('adminEmail').value.trim().toLowerCase(), password: passwordForSetup, code: $('adminSetupCode').value }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || '2FA konnte nicht aktiviert werden.');
       passwordForSetup = '';

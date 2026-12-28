@@ -196,9 +196,11 @@ async function adminTotpSetup(request, env) {
   if (await limited(env, request, 'admin-setup')) return json({ error: 'Zu viele Versuche. Bitte warte kurz.' }, 429);
   let data;
   try { data = await requestData(request); } catch { return json({ error: 'Ungültige Anfrage.' }, 400); }
-  if (!await validAdminPassword(data.password, env)) return json({ error: 'Admin-Passwort ungültig.' }, 401);
+  const email = String(data.email || '').trim().toLowerCase();
+  if (!validEmail(email)) return json({ error: 'Bitte gib eine gültige Admin-E-Mail ein.' }, 400);
+  if (!await validAdminPassword(data.password, env)) return json({ error: 'E-Mail oder Admin-Passwort ungültig.' }, 401);
   const now = Math.floor(Date.now() / 1000);
-  let row = await env.AUTH_DB.prepare('SELECT secret_encrypted,enabled,updated_at FROM auth_admin_totp WHERE id=1').first();
+  let row = await env.AUTH_DB.prepare('SELECT secret_encrypted,enabled,updated_at,email FROM auth_admin_totp WHERE id=1').first();
   if (row?.enabled === 1) return json({ error: 'Admin-2FA ist bereits eingerichtet. Melde dich an.' }, 409);
   if (row && row.updated_at <= now - SETUP_SECONDS) {
     await env.AUTH_DB.prepare('DELETE FROM auth_admin_totp WHERE id=1 AND enabled=0').run();
@@ -207,8 +209,13 @@ async function adminTotpSetup(request, env) {
   if (!row) {
     const secret = base32(randomBytes(20));
     const encrypted = await encryptTotp(secret, env);
-    await env.AUTH_DB.prepare('INSERT OR REPLACE INTO auth_admin_totp (id,secret_encrypted,enabled,updated_at) VALUES (1,?,0,?)').bind(encrypted, now).run();
-    row = { secret_encrypted: encrypted };
+    await env.AUTH_DB.prepare('INSERT OR REPLACE INTO auth_admin_totp (id,secret_encrypted,enabled,updated_at,email) VALUES (1,?,0,?,?)').bind(encrypted, now, email).run();
+    row = { secret_encrypted: encrypted, email };
+  } else if (row.email && row.email !== email) {
+    return json({ error: 'Diese Admin-E-Mail passt nicht zur begonnenen Einrichtung.' }, 401);
+  } else if (!row.email) {
+    await env.AUTH_DB.prepare('UPDATE auth_admin_totp SET email=? WHERE id=1 AND enabled=0').bind(email).run();
+    row.email = email;
   }
   const secret = await decryptTotp(row.secret_encrypted, env);
   const headers = new Headers();
@@ -221,11 +228,12 @@ async function adminTotpVerify(request, env) {
   if (await limited(env, request, 'admin-setup')) return json({ error: 'Zu viele Versuche. Bitte warte kurz.' }, 429);
   let data;
   try { data = await requestData(request); } catch { return json({ error: 'Ungültige Anfrage.' }, 400); }
-  if (!await validAdminPassword(data.password, env)) return json({ error: 'Admin-Passwort ungültig.' }, 401);
+  const email = String(data.email || '').trim().toLowerCase();
+  if (!validEmail(email) || !await validAdminPassword(data.password, env)) return json({ error: 'E-Mail oder Admin-Passwort ungültig.' }, 401);
   const setupToken = cookieValue(request, ADMIN_SETUP_COOKIE);
-  const row = await env.AUTH_DB.prepare('SELECT secret_encrypted,enabled,updated_at FROM auth_admin_totp WHERE id=1').first();
+  const row = await env.AUTH_DB.prepare('SELECT secret_encrypted,enabled,updated_at,email FROM auth_admin_totp WHERE id=1').first();
   const now = Math.floor(Date.now() / 1000);
-  if (!setupToken || !row || row.enabled === 1 || row.updated_at <= now - SETUP_SECONDS) return json({ error: '2FA-Einrichtung abgelaufen. Starte erneut.' }, 401);
+  if (!setupToken || !row || row.enabled === 1 || row.email !== email || row.updated_at <= now - SETUP_SECONDS) return json({ error: '2FA-Einrichtung abgelaufen oder Admin-E-Mail falsch. Starte erneut.' }, 401);
   if (!await validTotp(await decryptTotp(row.secret_encrypted, env), String(data.code || ''))) return json({ error: 'Authenticator-Code stimmt nicht.' }, 400);
   await env.AUTH_DB.prepare('UPDATE auth_admin_totp SET enabled=1,updated_at=? WHERE id=1').bind(now).run();
   const headers = new Headers();
@@ -238,10 +246,11 @@ async function adminLogin(request, env) {
   if (await limited(env, request, 'admin-login')) return json({ error: 'Zu viele Versuche. Bitte warte kurz.' }, 429);
   let data;
   try { data = await requestData(request); } catch { return json({ error: 'Ungültige Anfrage.' }, 400); }
-  if (!await validAdminPassword(data.password, env)) return json({ error: 'Passwort oder Authenticator-Code ungültig.' }, 401);
-  const row = await env.AUTH_DB.prepare('SELECT secret_encrypted,enabled FROM auth_admin_totp WHERE id=1').first();
+  const email = String(data.email || '').trim().toLowerCase();
+  if (!validEmail(email) || !await validAdminPassword(data.password, env)) return json({ error: 'E-Mail, Passwort oder Authenticator-Code ungültig.' }, 401);
+  const row = await env.AUTH_DB.prepare('SELECT secret_encrypted,enabled,email FROM auth_admin_totp WHERE id=1').first();
   if (!row || row.enabled !== 1) return json({ error: 'Richte zuerst die Admin-2FA ein.' }, 409);
-  if (!await validTotp(await decryptTotp(row.secret_encrypted, env), String(data.code || ''))) return json({ error: 'Passwort oder Authenticator-Code ungültig.' }, 401);
+  if (row.email !== email || !await validTotp(await decryptTotp(row.secret_encrypted, env), String(data.code || ''))) return json({ error: 'E-Mail, Passwort oder Authenticator-Code ungültig.' }, 401);
   const headers = await createAdminSession(env);
   return json({ ok: true }, 200, headers);
 }

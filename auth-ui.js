@@ -4,10 +4,33 @@
   const status = $('authStatus');
   const api = path => new URL(path, window.VEXON_API_BASE || location.origin + '/');
   let mode = 'login', config = null, widgetId = null, pendingUser = null, loggedUser = null;
+  let turnstileWaiting = false, turnstileWaitCount = 0;
 
   function say(message, kind = '') {
     status.textContent = message;
     status.dataset.kind = kind;
+  }
+  function ensureTurnstile() {
+    if (mode !== 'register' || widgetId !== null || !config) return;
+    if (window.turnstile) {
+      turnstileWaiting = false;
+      try {
+        widgetId = window.turnstile.render($('authTurnstile'), {
+          sitekey: config.turnstileSiteKey, theme: 'dark', action: 'vexon_signup',
+          callback: () => { if (mode === 'register') say('Sicherheitsprüfung abgeschlossen.'); },
+          'expired-callback': () => { if (mode === 'register') say('Sicherheitsprüfung abgelaufen. Bitte erneut bestätigen.'); }
+        });
+      } catch { say('Sicherheitsprüfung konnte nicht geladen werden. Lade die Seite neu.', 'error'); }
+      return;
+    }
+    if (turnstileWaiting) return;
+    turnstileWaiting = true;
+    setTimeout(() => {
+      turnstileWaiting = false;
+      if (mode !== 'register' || widgetId !== null) return;
+      if (++turnstileWaitCount > 20) { say('Cloudflare-Sicherheitsprüfung lädt nicht. Bitte lade die Seite neu.', 'error'); return; }
+      ensureTurnstile();
+    }, 250);
   }
   function showMode(next) {
     mode = next;
@@ -22,6 +45,7 @@
     $('authPassword').autocomplete = next === 'register' ? 'new-password' : 'current-password';
     $('authCode').required = next === 'login';
     if (widgetId !== null && window.turnstile) window.turnstile.reset(widgetId);
+    if (next === 'register') ensureTurnstile();
     say('');
   }
   function enterApp(user) {
@@ -61,7 +85,9 @@
     $('authSubmit').disabled = true;
     try {
       if (mode === 'register') {
+        if (widgetId === null || !window.turnstile) throw new Error('Sicherheitsprüfung lädt noch. Bitte kurz warten oder die Seite neu laden.');
         const turnstileToken = widgetId !== null && window.turnstile ? window.turnstile.getResponse(widgetId) : '';
+        if (!turnstileToken) throw new Error('Bitte zuerst die Cloudflare-Sicherheitsprüfung abschließen.');
         say('Sicherheitsprüfung wird geprüft …');
         const response = await fetch(api('api/auth/register'), {
           method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
@@ -146,17 +172,6 @@
       const me = await fetch(api('api/auth/me'), { cache: 'no-store', credentials: 'same-origin' });
       if (me.ok) { const result = await me.json(); enterApp(result.user); return; }
       showMode('login');
-      const waitForTurnstile = () => {
-        if (!window.turnstile) { setTimeout(waitForTurnstile, 100); return; }
-        if (!$('authTurnstile').hasChildNodes()) {
-          widgetId = window.turnstile.render($('authTurnstile'), {
-            sitekey: config.turnstileSiteKey, theme: 'dark', action: 'vexon_signup',
-            callback: () => { if (mode === 'register') say('Sicherheitsprüfung abgeschlossen.'); },
-            'expired-callback': () => { if (mode === 'register') say('Sicherheitsprüfung abgelaufen. Bitte erneut bestätigen.'); }
-          });
-        }
-      };
-      waitForTurnstile();
     } catch (error) { say(error.message || 'Login-Dienst nicht erreichbar.', 'error'); }
   }
   init();
