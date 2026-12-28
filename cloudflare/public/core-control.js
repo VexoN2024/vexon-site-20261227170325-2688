@@ -33,7 +33,7 @@ $('textFile').onchange = async () => {
     removeAttachment(); $('attachmentStatus').textContent = 'Datei konnte nicht gelesen werden.';
   }
 };
-fetch(new URL('api/status', location.href)).then(r => r.ok ? r.json() : null).then(s => {
+fetch(new URL('api/status', window.VEXON_API_BASE || location.href)).then(r => r.ok ? r.json() : null).then(s => {
   elevenAvailable = Boolean(s?.elevenLabs);
 }).catch(() => {});
 
@@ -94,7 +94,7 @@ speakAnswer = function (content, force = false) {
   };
   if (!elevenAvailable) { browserVoice(); return; }
   coreRequest = new AbortController();
-  fetch(new URL('api/speech', location.href), {
+  fetch(new URL('api/speech', window.VEXON_API_BASE || location.href), {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text: clean.slice(0, 1200) }), signal: coreRequest.signal
   }).then(r => {

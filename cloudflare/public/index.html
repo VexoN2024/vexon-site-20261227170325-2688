@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head><script>document.documentElement.dataset.theme="dark";try{document.documentElement.dataset.theme=localStorage.getItem("vexon-theme-v1")==="light"?"light":"dark"}catch{}</script>
+<head><script>document.documentElement.dataset.theme="dark";try{document.documentElement.dataset.theme=localStorage.getItem("vexon-theme-v1")==="light"?"light":"dark"}catch{}window.VEXON_API_BASE='https://vexon-core.vexon-core.workers.dev/';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Vexon Interface – interaktives CSS-Gradientenstudio mit futuristischer Visualisierung.">
@@ -200,7 +200,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 <div class="actions"><button id="testVoice" type="button">Stimme testen</button><button id="stopVoice" type="button">Stimme stoppen</button></div>
 <p>Automatisch nutzt die Sprach- und Regionseinstellungen des Browsers. Piper JARVIS ist ein englisches Community-Modell. Bei deutschen Texten kann die Aussprache abweichen. Eine Browserstimme kannst du hier auswählen.</p>
 <p>Die Spracherkennung kann einen Online-Dienst des Browsers verwenden. Erlaube den Mikrofonzugriff, wenn dein Browser fragt.</p>
-<p>Der KI-Chat nutzt Vexon Cloud. Auf der Cloudflare-Website ist kein Besucher-Key erforderlich.</p></section><section id="desktopView" class="panel extra-panel" hidden><div class="panel-title">Rust Desktop</div><h2>Vexon für Windows</h2><p>Die native Rust-App öffnet ein eigenes Fenster ohne Electron oder Browser. Die KI läuft über Vexon Cloud.</p><p><a class="btn" href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/releases/download/v0.3.0/Vexon-Native-Windows-x64.exe">Windows x64 herunterladen</a></p><p><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/tree/main/desktop">Rust-Quellcode ansehen</a></p></section></main>
+<p>Der KI-Chat nutzt Vexon Cloud. Auf der Website ist kein Besucher-Key erforderlich.</p></section><section id="desktopView" class="panel extra-panel" hidden><div class="panel-title">Rust Desktop · v0.4.0</div><h2>Vexon für Windows</h2><p>Native Rust-App mit eigenem Fenster und integriertem Video Editor: Timeline-Zoom, Clip-Trimmen, Ein- und Ausblenden sowie MP4-Export.</p><p><a class="btn" href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/releases/download/v0.4.0/Vexon-Video-Studio-Windows.zip">Windows-App (.zip) herunterladen</a></p><p><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/releases/download/v0.4.0/Vexon-Video-Studio.exe">EXE direkt herunterladen</a> · <a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/tree/main/desktop">Rust-Quellcode</a></p></section></main>
 
 </div>
 <script>
@@ -386,7 +386,7 @@ async function sendChat(){
  const body=$('chatLog').lastElementChild?.querySelector('.chat-text');
  if(body)body.textContent='Cloud-Antwort wird erstellt …';
  try{
-  const res=await fetch(cloudReady?new URL('api/chat',location.href):'https://api.groq.com/openai/v1/chat/completions',{
+  const res=await fetch(cloudReady?new URL('api/chat',window.VEXON_API_BASE||location.href):'https://api.groq.com/openai/v1/chat/completions',{
    method:'POST',headers:cloudReady?{'Content-Type':'application/json'}:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
    body:JSON.stringify({model:'openai/gpt-oss-120b',messages,language:effectiveLanguage(),stream:true,max_completion_tokens:2048,reasoning_effort:'low'}),
    signal:controller.signal
@@ -428,7 +428,7 @@ $('stopChat').onclick=()=>controller?.abort();
 $('prompt').oninput=updateButtons;
 $('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();void sendChat()}};
 renderChat();updateButtons();
-fetch(new URL('api/status',location.href),{headers:{Accept:'application/json'}}).then(r=>r.ok?r.json():null).then(s=>{if(s?.service!=='vexon-core')return;cloudReady=true;$('keyPanel').hidden=true;$('disconnect').hidden=true;$('modelBadge').textContent='Core online';$('modelStatus').textContent='Vexon Cloud verbunden. Keine Besucher-Keys erforderlich.';updateButtons()}).catch(()=>{});
+fetch(new URL('api/status',window.VEXON_API_BASE||location.href),{headers:{Accept:'application/json'}}).then(r=>r.ok?r.json():null).then(s=>{if(s?.service!=='vexon-core')return;cloudReady=true;$('keyPanel').hidden=true;$('disconnect').hidden=true;$('modelBadge').textContent='Core online';$('modelStatus').textContent='Vexon Cloud verbunden. Keine Besucher-Keys erforderlich.';updateButtons()}).catch(()=>{});
 
 </script>
 <script>

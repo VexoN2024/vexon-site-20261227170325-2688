@@ -15,8 +15,7 @@ for (const name of ['ort-wasm.wasm', 'ort-wasm-simd.wasm', 'ort-wasm-threaded.wa
   voiceFiles['/voice-runtime/onnx/' + name] = ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/' + name, 'application/wasm'];
 }
 
-export default {
-  async fetch(request, env) {
+async function handle(request, env) {
     const url = new URL(request.url);
     const voiceFile = voiceFiles[url.pathname];
     if (voiceFile && request.method === 'GET') {
@@ -88,5 +87,24 @@ export default {
       }
     }
     return env.ASSETS.fetch(request);
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get('Origin') || '';
+    const allowed = origin === 'https://vexon2024.github.io' || origin === 'https://vexon-core.vexon-core.workers.dev';
+    const headers = new Headers();
+    if (allowed) {
+      headers.set('Access-Control-Allow-Origin', origin);
+      headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      headers.set('Access-Control-Allow-Headers', 'Accept, Content-Type');
+      headers.set('Vary', 'Origin');
+    }
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    const response = await handle(request, env);
+    if (!allowed) return response;
+    const merged = new Headers(response.headers);
+    for (const [key, value] of headers) merged.set(key, value);
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers: merged });
   }
 };

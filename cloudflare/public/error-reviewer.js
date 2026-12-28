@@ -40,7 +40,7 @@
     codeButton.disabled = true; codeButton.textContent = 'Wird geprüft …';
     codeResult.hidden = false; codeResult.textContent = 'Vexon analysiert den Code …';
     try {
-      const response = await fetch(new URL('api/chat', location.href), {
+      const response = await fetch(new URL('api/chat', window.VEXON_API_BASE || location.href), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode: 'code-review', language: effectiveLanguage(),
