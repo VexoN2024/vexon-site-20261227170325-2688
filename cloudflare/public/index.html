@@ -130,10 +130,10 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 <div id="chatView"><section class="panel chat-shell" aria-label="VGPT KI-Chat">
  
  <div class="chat-main">
-  <div class="chat-top"><div class="panel-title">VGPT / Chat</div><span class="micro" id="modelBadge">Offline</span></div>
+  <div class="chat-top"><div class="panel-title">VGPT 5.3.1 / Chat</div><span class="micro" id="modelBadge">Offline</span></div>
   <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
   <div class="chat-compose">
-   <div id="modelStatus" class="chat-status" role="status">Vexon Cloud · GPT-OSS 20B</div><div id="keyPanel" hidden><label for="apiKey">Groq API-Key</label><input id="apiKey" type="password" autocomplete="off" placeholder="API-Key eingeben" style="width:100%;padding:8px;border:1px solid #344964;border-radius:8px;background:#0b1528;color:inherit"><p class="chat-hint"><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">API-Key bei Groq erstellen ↗</a>. Der Key bleibt nur während dieser Sitzung im Arbeitsspeicher.</p><div class="actions"><button id="loadModel" class="primary">Cloud verbinden</button></div></div><div class="actions"><button id="disconnect" hidden>Verbindung trennen</button></div><label for="prompt">Nachricht an VGPT</label>
+   <div id="modelStatus" class="chat-status" role="status">VGPT 5.3.1 · Online</div><div id="keyPanel" hidden><label for="apiKey">Groq API-Key</label><input id="apiKey" type="password" autocomplete="off" placeholder="API-Key eingeben" style="width:100%;padding:8px;border:1px solid #344964;border-radius:8px;background:#0b1528;color:inherit"><p class="chat-hint"><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">API-Key bei Groq erstellen ↗</a>. Der Key bleibt nur während dieser Sitzung im Arbeitsspeicher.</p><div class="actions"><button id="loadModel" class="primary">Cloud verbinden</button></div></div><div class="actions"><button id="disconnect" hidden>Verbindung trennen</button></div><label for="prompt">Nachricht an VGPT</label>
    <textarea id="prompt" placeholder="Schreibe eine Nachricht …" maxlength="6000"></textarea>
 <div class="actions"><button id="attachText" type="button">Textdatei anhängen</button><button id="removeText" type="button" hidden>Anhang entfernen</button></div>
 <input id="textFile" type="file" accept=".txt,.md,.rs,.js,.ts,.jsx,.tsx,.py,.json,.css,.html,.toml,.yaml,.yml,.c,.cpp,.h,.java" hidden>
@@ -327,7 +327,7 @@ function formatText(el,text){
 }
 function messageNode(m){
  const box=document.createElement('div');box.className='chat-message '+(m.role==='user'?'user':'assistant');
- const label=document.createElement('div');label.className='chat-label';label.textContent=m.role==='user'?'DU':'VGPT';
+ const label=document.createElement('div');label.className='chat-label';label.textContent=m.role==='user'?'DU':'VGPT 5.3.1';
  const body=document.createElement('div');body.className='chat-text';formatText(body,m.content);box.append(label,body);
  if(m.role==='assistant'&&m.content){
   const copy=document.createElement('button');copy.textContent='Kopieren';copy.style.cssText='margin-top:8px;font-size:12px;padding:4px 8px';
@@ -341,7 +341,7 @@ function renderChat(){
  const msgs=current()?.messages||[];
  if(!msgs.length){
   const empty=document.createElement('div');empty.className='chat-empty';
-  const tag=document.createElement('div');tag.className='eyebrow';tag.textContent='VGPT / Command';
+  const tag=document.createElement('div');tag.className='eyebrow';tag.textContent='VGPT 5.3.1 / Command';
   const h=document.createElement('h2');h.textContent='Wie kann ich helfen?';
   const p=document.createElement('p');p.textContent='Verbinde den Cloud-Dienst und schreibe eine Nachricht.';
   empty.append(tag,h,p);log.append(empty);
@@ -380,7 +380,7 @@ async function sendChat(){
  if(c.messages.length===1)c.title=value.slice(0,38)+(value.length>38?'…':'');
  const context=c.messages.filter(m=>['user','assistant'].includes(m.role)&&m.content).slice(-20).map(m=>({role:m.role,content:String(m.content).slice(0,12000)}));
  while(context.length&&context[0].role!=='user')context.shift();
- const messages=[{role:'system',content:'Du bist VGPT, ein erfahrener Programmierassistent. Stelle dich bei einer Begrüßung oder einer Frage nach deinem Namen als VGPT vor. Hilf bei Softwareentwicklung, erkläre Code, entwirf Lösungen und unterstütze beim Debuggen allgemeiner Programme. Antworte in der Sprache mit dem Sprachcode '+effectiveLanguage()+' , außer der Nutzer bittet ausdrücklich um eine andere Sprache. Verwende bei Code Markdown-Codeblöcke und benenne Annahmen.'},...context];
+ const messages=[{role:'system',content:'Du bist VGPT 5.3.1, ein erfahrener Programmierassistent. Stelle dich bei einer Begrüßung oder einer Frage nach deinem Namen als VGPT 5.3.1 vor. Hilf bei Softwareentwicklung, erkläre Code, entwirf Lösungen und unterstütze beim Debuggen allgemeiner Programme. Antworte in der Sprache mit dem Sprachcode '+effectiveLanguage()+' , außer der Nutzer bittet ausdrücklich um eine andere Sprache. Verwende bei Code Markdown-Codeblöcke und benenne Annahmen.'},...context];
  let controllerWasAborted=false;const answer={role:'assistant',content:''};c.messages.push(answer);
  $('prompt').value='';generating=true;controller=new AbortController();persist();renderChat();updateButtons();
  const body=$('chatLog').lastElementChild?.querySelector('.chat-text');
@@ -428,7 +428,7 @@ $('stopChat').onclick=()=>controller?.abort();
 $('prompt').oninput=updateButtons;
 $('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();void sendChat()}};
 renderChat();updateButtons();
-fetch(new URL('api/status',window.VEXON_API_BASE||location.href),{headers:{Accept:'application/json'}}).then(r=>r.ok?r.json():null).then(s=>{if(s?.service!=='vexon-core')return;cloudReady=true;$('keyPanel').hidden=true;$('disconnect').hidden=true;$('modelBadge').textContent='Core online';$('modelStatus').textContent='Vexon Cloud verbunden. Keine Besucher-Keys erforderlich.';updateButtons()}).catch(()=>{});
+fetch(new URL('api/status',window.VEXON_API_BASE||location.href),{headers:{Accept:'application/json'}}).then(r=>r.ok?r.json():null).then(s=>{if(s?.service!=='vexon-core')return;cloudReady=true;$('keyPanel').hidden=true;$('disconnect').hidden=true;$('modelBadge').textContent='Core online';$('modelStatus').textContent='VGPT 5.3.1 verbunden. Keine Besucher-Keys erforderlich.';updateButtons()}).catch(()=>{});
 
 </script>
 <script>
@@ -529,7 +529,7 @@ function speakAnswer(content,force=false){
  const voices=synth.getVoices(),base=utter.lang.split('-')[0].toLowerCase();
  const voice=voices.find(v=>v.voiceURI===preferredVoice)||voices.find(v=>v.lang.toLowerCase()===utter.lang.toLowerCase())||voices.find(v=>v.lang.toLowerCase().split('-')[0]===base);
  if(voice)utter.voice=voice;
- utter.onstart=()=>{if(token!==speechToken)return;window.coreSpeaking=true;$('coreState').textContent='Vexon spricht'};
+ utter.onstart=()=>{if(token!==speechToken)return;window.coreSpeaking=true;$('coreState').textContent='VGPT 5.3.1 spricht'};
  const finish=()=>{if(token!==speechToken)return;window.coreSpeaking=false;$('coreState').textContent='Bereit'};
  utter.onend=finish;utter.onerror=finish;synth.speak(utter);
 }
