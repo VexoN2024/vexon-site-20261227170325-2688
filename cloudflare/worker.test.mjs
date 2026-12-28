@@ -2,6 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from './worker.mjs';
 
+test('public voice model files are streamed', async t => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async url => {
+    assert.match(url, /jgkawell\/jarvis\/resolve\/main\/.*jarvis-medium\.onnx\.json$/);
+    return new Response('{"audio":{}}');
+  });
+  const response = await worker.fetch(new Request('https://example.com/voice-model/jarvis-medium.onnx.json'), {});
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Content-Type'), 'application/json');
+  assert.equal(fetchMock.mock.callCount(), 1);
+});
+
 test('status identifies Vexon', async () => {
   const response = await worker.fetch(new Request('https://example.com/api/status'), {});
   assert.equal((await response.json()).service, 'vexon-core');

@@ -4,9 +4,30 @@ function json(data, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
+// Public model and runtime files are streamed from their publishers.
+const voiceFiles = {
+  '/voice-model/jarvis-medium.onnx': ['https://huggingface.co/jgkawell/jarvis/resolve/main/en/en_GB/jarvis/medium/jarvis-medium.onnx', 'application/octet-stream'],
+  '/voice-model/jarvis-medium.onnx.json': ['https://huggingface.co/jgkawell/jarvis/resolve/main/en/en_GB/jarvis/medium/jarvis-medium.onnx.json', 'application/json'],
+  '/voice-runtime/piper/piper_phonemize.data': ['https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.data', 'application/octet-stream'],
+  '/voice-runtime/piper/piper_phonemize.wasm': ['https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.wasm', 'application/wasm']
+};
+for (const name of ['ort-wasm.wasm', 'ort-wasm-simd.wasm', 'ort-wasm-threaded.wasm', 'ort-wasm-simd-threaded.wasm']) {
+  voiceFiles['/voice-runtime/onnx/' + name] = ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/' + name, 'application/wasm'];
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const voiceFile = voiceFiles[url.pathname];
+    if (voiceFile && request.method === 'GET') {
+      try {
+        const upstream = await fetch(voiceFile[0], { redirect: 'follow', cf: { cacheEverything: true, cacheTtl: 86400 } });
+        if (!upstream.ok) return json({ error: 'Voice file unavailable' }, 502);
+        return new Response(upstream.body, { headers: {
+          'Content-Type': voiceFile[1], 'Cache-Control': 'public, max-age=86400'
+        } });
+      } catch { return json({ error: 'Voice file unavailable' }, 502); }
+    }
     if (url.pathname === '/api/status' && request.method === 'GET') {
       return json({ service: 'vexon-core', model: MODEL, elevenLabs: Boolean(env.ELEVENLABS_API_KEY) });
     }
