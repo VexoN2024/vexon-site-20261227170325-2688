@@ -18,8 +18,8 @@ function applyTheme(theme) {
     ? 'M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6l1.5 1.5m9.8 9.8 1.5 1.5m0-12.8-1.5 1.5m-9.8 9.8-1.5 1.5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'
     : 'M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5z');
 }
-let savedTheme = 'light';
-try { savedTheme = localStorage.getItem(themeKey) || 'light'; } catch {}
+let savedTheme = 'dark';
+try { savedTheme = localStorage.getItem(themeKey) === 'light' ? 'light' : 'dark'; } catch {}
 applyTheme(savedTheme);
 themeButton.onclick = () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
