@@ -83,7 +83,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 .chat-log{height:clamp(270px,43vh,530px)}.core-workspace #studioView .workspace,.core-workspace #studioView .lower{grid-template-columns:1fr}
 .extra-panel{background:linear-gradient(145deg,#142740e8,#0b1429e8)}
 @media(max-width:900px){.core-workspace{grid-template-columns:1fr}#corePanel{position:relative;top:0}#corePanel .core{min-height:0}#corePanel canvas{height:clamp(260px,55vw,420px)}}
-</style><link rel="stylesheet" href="./workspace.css"></head>
+</style><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./workspace-plus.css"></head>
 <body>
 <div class="ambient-hud" aria-hidden="true"><svg viewBox="0 0 1500 850" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ambientStroke" x1="0" x2="1"><stop stop-color="#7af6e0" stop-opacity=".15"/><stop offset=".5" stop-color="#73a8ef" stop-opacity=".55"/><stop offset="1" stop-color="#a7a5ff" stop-opacity=".15"/></linearGradient></defs><g id="ambientLines"></g></svg></div><div class="backdrop" aria-hidden="true"></div>
 <div class="shell">
@@ -256,7 +256,7 @@ function line(points,color,width=1){ctx.beginPath();points.forEach(([x,y],i)=>i?
 function draw(){
  if(!w||!h)return;
  ctx.clearRect(0,0,w,h);
- const cx=w/2,cy=h/2,R=Math.min(w,h)*.42*(window.coreSpeaking ? 1+0.025*Math.sin(performance.now()*.012) : 1);
+ const cx=w/2,cy=h/2,R=Math.min(w,h)*.42*(window.coreSpeaking ? 1+0.025*Math.sin(performance.now()*.012) : window.vexonCoreMode==="listening" ? 1+0.015*Math.sin(performance.now()*.008) : 1);
  const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.22);glow.addColorStop(0,'rgba(45,212,191,.23)');glow.addColorStop(.55,'rgba(59,130,246,.13)');glow.addColorStop(1,'rgba(67,56,202,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
  for(let j=0;j<5;j++){
   const r=R*(.52+j*.17);ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='rgba(125,211,252,'+(j===4?.38:.19)+')';ctx.lineWidth=1;ctx.stroke();
@@ -295,7 +295,7 @@ function draw(){
   ctx.beginPath();ctx.arc(x,y,i%3===0?2.7:1.5,0,Math.PI*2);ctx.fillStyle='#b9fff4';ctx.fill();
  }
 }
-function frame(t){if(!previous)previous=t;const dt=Math.min(50,t-previous);previous=t;if(playing&&!document.hidden){phase+=dt*.001;draw()}requestAnimationFrame(frame)}
+function frame(t){if(!previous)previous=t;const dt=Math.min(50,t-previous);previous=t;if(playing&&!document.hidden){phase+=dt*.001*(window.vexonCoreMode==="thinking"?2.2:window.vexonCoreMode==="listening"?1.5:1);draw()}requestAnimationFrame(frame)}
 $('motion').textContent=playing?'Pause':'Start';
 $('motion').onclick=()=>{playing=!playing;$('motion').textContent=playing?'Pause':'Start';draw()};
 new ResizeObserver(resize).observe(canvas);resize();requestAnimationFrame(frame);
@@ -408,7 +408,7 @@ async function sendChat(){
    if(res.status===429)throw Error('Anfragelimit erreicht. Versuche es später erneut.');
    throw Error('Der KI-Dienst meldet HTTP '+res.status+'.');
   }
-  if(cloudReady){const data=await res.json();answer.content=String(data.content||'');if(!answer.content)throw Error('Keine Textantwort empfangen.')}else{
+  if(cloudReady&&!res.headers.get('content-type')?.includes('text/event-stream')){const data=await res.json();answer.content=String(data.content||'');if(!answer.content)throw Error('Keine Textantwort empfangen.')}else{
   if(!res.body)throw Error('Keine Antwort empfangen.');
   const reader=res.body.getReader(),decoder=new TextDecoder();let pending='',doneEvent=false;
   function consume(line){
@@ -417,7 +417,7 @@ async function sendChat(){
    if(!data)return;
    const chunk=JSON.parse(data);
    if(chunk.error)throw Error(chunk.error.message||'Fehler beim KI-Anbieter.');
-   const token=chunk.choices?.[0]?.delta?.content||'';
+   const token=chunk.choices?.[0]?.delta?.content||chunk.response||'';
    if(token){answer.content+=token;if(body)body.textContent=answer.content;$('chatLog').scrollTop=$('chatLog').scrollHeight}
   }
   while(!doneEvent){
@@ -574,5 +574,6 @@ if(ambient){
 </script>
 <script src="./core-control.js"></script>
 <script src="./workspace-ui.js"></script>
+<script src="./workspace-plus.js"></script>
 </body>
 </html>

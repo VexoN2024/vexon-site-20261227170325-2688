@@ -41,3 +41,18 @@ test('status reports ElevenLabs availability', async () => {
   });
   assert.equal((await response.json()).elevenLabs, true);
 });
+
+test('chat can stream model output', async () => {
+  const env = { AI: { async run(model, input) {
+    assert.equal(input.stream, true);
+    return new ReadableStream({ start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"response":"Hallo"}\n\ndata: [DONE]\n\n'));
+      controller.close();
+    } });
+  } } };
+  const response = await worker.fetch(new Request('https://example.com/api/chat', {
+    method: 'POST', body: JSON.stringify({ stream: true, messages: [{ role: 'user', content: 'Hallo' }] })
+  }), env);
+  assert.match(response.headers.get('content-type'), /text\/event-stream/);
+  assert.match(await response.text(), /Hallo/);
+});
