@@ -713,7 +713,6 @@ fn vexon_visuals() -> egui::Visuals {
     visuals.faint_bg_color = raised;
     visuals.code_bg_color = Color32::from_rgb(32, 30, 26);
     visuals.override_text_color = Some(text);
-    visuals.weak_text_color = Some(muted);
     visuals.hyperlink_color = accent;
     visuals.window_stroke = Stroke::new(1.0, border);
     visuals.selection.bg_fill = accent_soft;
