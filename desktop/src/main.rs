@@ -4,6 +4,7 @@ use eframe::egui::{self, Align2, Color32, FontId, Pos2, Stroke, Vec2};
 use serde_json::{json, Value};
 use std::io::Write;
 use std::process::{Command, Stdio};
+use std::path::PathBuf;
 use std::sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -23,9 +24,25 @@ enum Event {
     Chat(Result<String, String>),
     Heard(u64, Result<String, String>),
     Spoken(u64),
+    Export(Result<String, String>),
 }
 #[derive(Clone, Copy, PartialEq)]
-enum View { Chat, Core, Rules, Settings }
+enum View { Chat, Core, Video, Rules, Settings }
+
+#[derive(Clone)]
+struct EditClip {
+    path: PathBuf,
+    name: String,
+    duration: f32,
+    start: f32,
+    end: f32,
+    fade_in: f32,
+    fade_out: f32,
+}
+impl EditClip { fn length(&self) -> f32 { (self.end - self.start).max(0.05) } }
+
+#[derive(Clone)]
+struct EditorSnapshot { clips: Vec<EditClip>, selected: Option<usize>, playhead: f32 }
 
 struct App {
     view: View,
@@ -44,7 +61,18 @@ struct App {
     rx: mpsc::Receiver<Event>,
     voice_cancel: Arc<AtomicBool>,
     voice_seq: u64,
+    edit_clips: Vec<EditClip>,
+    edit_selected: Option<usize>,
+    edit_playhead: f32,
+    edit_zoom: f32,
+    edit_undo: Vec<EditorSnapshot>,
+    edit_redo: Vec<EditorSnapshot>,
+    edit_drag: Option<EditorDrag>,
+    editor_exporting: bool,
 }
+
+#[derive(Clone, Copy)]
+enum EditorDrag { Playhead, TrimStart(usize, f32), TrimEnd(usize, f32) }
 
 impl Default for App {
     fn default() -> Self {
@@ -54,6 +82,9 @@ impl Default for App {
             attachment: None, status: "Bereit · Cloud-Verbindung beim Senden".into(),
             busy: false, listening: false, speaking: false, auto_speak: true, hands_free: false, animate: true,
             language: "de-DE".into(), tx, rx, voice_cancel: Arc::new(AtomicBool::new(false)), voice_seq: 0,
+            edit_clips: Vec::new(), edit_selected: None, edit_playhead: 0.0, edit_zoom: 1.0,
+            edit_undo: Vec::new(), edit_redo: Vec::new(), edit_drag: None,
+            editor_exporting: false,
         }
     }
 }
@@ -140,6 +171,9 @@ impl App {
             "öffne core" | "öffne visual core" | "open core" => {
                 self.view = View::Core; Some("Visual Core geöffnet.".into())
             }
+            "öffne video editor" | "öffne videoeditor" | "open video editor" => {
+                self.view = View::Video; Some("Video Editor geöffnet.".into())
+            }
             "zeige regeln" | "öffne regeln" => {
                 self.view = View::Rules; Some("Leitlinien geöffnet.".into())
             }
@@ -177,6 +211,10 @@ impl App {
                     self.status = "Bereit".into();
                     if self.hands_free { self.listen(); }
                 }
+                Event::Export(result) => {
+                    self.editor_exporting = false;
+                    self.status = match result { Ok(path) => format!("Exportiert: {path}"), Err(error) => error };
+                }
                 _ => {}
             }
         }
@@ -196,6 +234,69 @@ impl App {
             }
         }
     }
+
+    fn editor_snapshot(&mut self) {
+        self.edit_undo.push(EditorSnapshot { clips: self.edit_clips.clone(), selected: self.edit_selected, playhead: self.edit_playhead });
+        if self.edit_undo.len() > 50 { self.edit_undo.remove(0); }
+        self.edit_redo.clear();
+    }
+    fn editor_undo(&mut self, redo: bool) {
+        let (from, to) = if redo { (&mut self.edit_redo, &mut self.edit_undo) } else { (&mut self.edit_undo, &mut self.edit_redo) };
+        if let Some(snapshot) = from.pop() {
+            to.push(EditorSnapshot { clips: self.edit_clips.clone(), selected: self.edit_selected, playhead: self.edit_playhead });
+            self.edit_clips = snapshot.clips; self.edit_selected = snapshot.selected; self.edit_playhead = snapshot.playhead;
+            self.status = if redo { "Änderung wiederholt" } else { "Änderung rückgängig" }.into();
+        }
+    }
+    fn editor_import(&mut self) {
+        if let Some(paths) = rfd::FileDialog::new().add_filter("Videos", &["mp4", "mov", "mkv", "webm", "avi", "m4v"]).pick_files() {
+            self.editor_snapshot();
+            let mut duration_fallback = false;
+            for path in paths {
+                let Some(name) = path.file_name().map(|n| n.to_string_lossy().to_string()) else { continue };
+                let found = probe_duration(&path); if found.is_none() { duration_fallback = true; }
+                let duration = found.unwrap_or(30.0).clamp(0.1, 86_400.0);
+                self.edit_clips.push(EditClip { path, name, duration, start: 0.0, end: duration, fade_in: 0.0, fade_out: 0.0 });
+            }
+            self.edit_selected = self.edit_clips.len().checked_sub(1);
+            self.edit_playhead = self.edit_clips.iter().take(self.edit_clips.len().saturating_sub(1)).map(EditClip::length).sum();
+            self.status = if duration_fallback { "Dauer nicht erkannt: 30 s gesetzt. Passe „Quelldauer“ pro Clip an oder installiere ffprobe." }
+                else { "Video(s) importiert; Dauer wurde mit ffprobe erkannt." }.into();
+        }
+    }
+    fn editor_export(&mut self) {
+        if self.editor_exporting { return; }
+        let Some(i) = self.edit_selected else { return };
+        let Some(output) = rfd::FileDialog::new().set_file_name("Vexon-Clip.mp4").save_file() else { return };
+        let clip = self.edit_clips[i].clone(); let tx = self.tx.clone();
+        self.editor_exporting = true; self.status = "Clip wird über FFmpeg exportiert …".into();
+        thread::spawn(move || {
+            let result = export_clip(&clip, &output).map(|_| output.display().to_string());
+            let _ = tx.send(Event::Export(result));
+        });
+    }
+}
+
+fn probe_duration(path: &std::path::Path) -> Option<f32> {
+    let output = Command::new("ffprobe").args(["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1"])
+        .arg(path).output().ok()?;
+    if !output.status.success() { return None; }
+    String::from_utf8_lossy(&output.stdout).trim().parse::<f32>().ok().filter(|d| d.is_finite() && *d > 0.0)
+}
+
+fn export_clip(clip: &EditClip, output: &std::path::Path) -> Result<(), String> {
+    let length = clip.length();
+    let mut filters = Vec::new();
+    if clip.fade_in > 0.0 { filters.push(format!("fade=t=in:st=0:d={}", clip.fade_in.min(length))); }
+    if clip.fade_out > 0.0 { filters.push(format!("fade=t=out:st={}:d={}", (length - clip.fade_out).max(0.0), clip.fade_out.min(length))); }
+    let mut command = Command::new("ffmpeg");
+    command.args(["-y", "-ss", &clip.start.to_string(), "-i"]).arg(&clip.path)
+        .args(["-t", &length.to_string()]);
+    if !filters.is_empty() { command.arg("-vf").arg(filters.join(",")); }
+    let result = command.args(["-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac"])
+        .arg(output).output().map_err(|_| "FFmpeg fehlt. Installiere FFmpeg und füge ffmpeg.exe zum PATH hinzu.".to_owned())?;
+    if result.status.success() { Ok(()) }
+    else { Err(format!("FFmpeg-Export fehlgeschlagen: {}", String::from_utf8_lossy(&result.stderr).chars().rev().take(500).collect::<String>().chars().rev().collect::<String>())) }
 }
 
 fn request_chat(messages: Vec<Value>, language: String) -> Result<String, String> {
@@ -329,18 +430,34 @@ fn core(ui: &mut egui::Ui, time: f64, active: bool, animate: bool) {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.events();
+        if self.view == View::Video && !ctx.wants_keyboard_input() {
+            let (left, right, shift, delete, undo, redo) = ctx.input(|i| (
+                i.key_pressed(egui::Key::ArrowLeft), i.key_pressed(egui::Key::ArrowRight), i.modifiers.shift,
+                i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace),
+                i.modifiers.command && i.key_pressed(egui::Key::Z),
+                i.modifiers.command && i.modifiers.shift && i.key_pressed(egui::Key::Z),
+            ));
+            let jump = if shift { 5.0 } else { 0.25 };
+            if left { self.edit_playhead = (self.edit_playhead - jump).max(0.0); }
+            if right { self.edit_playhead = (self.edit_playhead + jump).min(editor_total(&self.edit_clips)); }
+            if delete && self.edit_selected.is_some() {
+                self.editor_snapshot(); if let Some(i) = self.edit_selected { self.edit_clips.remove(i); }
+                self.edit_selected = self.edit_clips.len().checked_sub(1); self.edit_playhead = self.edit_playhead.min(editor_total(&self.edit_clips));
+            }
+            if redo { self.editor_undo(true); } else if undo { self.editor_undo(false); }
+        }
         let time = ctx.input(|i| i.time);
         egui::TopBottomPanel::top("top").show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.heading(egui::RichText::new("VEXON").color(Color32::from_rgb(77, 227, 215)).strong());
-                ui.label("NATIVE CORE  /  0.3");
+                ui.label("NATIVE CORE  /  0.4");
             });
         });
         egui::SidePanel::left("sidebar").default_width(260.0).min_width(180.0).show(ctx, |ui| {
             ui.add_space(12.0);
             core(ui, time, self.busy || self.listening || self.speaking, self.animate);
             ui.add_space(12.0);
-            for (view, label) in [(View::Chat,"AI Chat"),(View::Core,"Visual Core"),(View::Rules,"Agent-Leitlinien"),(View::Settings,"Einstellungen")] {
+            for (view, label) in [(View::Chat,"AI Chat"),(View::Core,"Visual Core"),(View::Video,"Video Editor"),(View::Rules,"Agent-Leitlinien"),(View::Settings,"Einstellungen")] {
                 if ui.selectable_label(self.view == view, label).clicked() { self.view = view; }
             }
             ui.separator();
@@ -389,6 +506,7 @@ impl eframe::App for App {
                         }
                     }
                 }
+                View::Video => editor_ui(ui, self),
                 View::Rules => {
                     ui.heading("Agent-Leitlinien");
                     ui.label("Eigene Leitlinien für Vexon.");
@@ -419,6 +537,155 @@ impl eframe::App for App {
             ctx.request_repaint_after(Duration::from_millis(250));
         }
     }
+}
+
+fn editor_ui(ui: &mut egui::Ui, app: &mut App) {
+    ui.heading("Vexon Video Studio");
+    ui.label("Native Timeline · lokale Dateien bleiben auf deinem Gerät");
+    ui.horizontal_wrapped(|ui| {
+        if ui.button("Videos importieren").clicked() { app.editor_import(); }
+        if ui.add_enabled(app.edit_selected.is_some() && !app.editor_exporting, egui::Button::new(if app.editor_exporting { "Export läuft …" } else { "Ausgewählten Clip exportieren" })).clicked() { app.editor_export(); }
+        if ui.add_enabled(!app.edit_undo.is_empty(), egui::Button::new("Rückgängig")).clicked() { app.editor_undo(false); }
+        if ui.add_enabled(!app.edit_redo.is_empty(), egui::Button::new("Wiederholen")).clicked() { app.editor_undo(true); }
+        if ui.button("−").on_hover_text("Timeline verkleinern").clicked() { app.edit_zoom = (app.edit_zoom / 1.25).max(0.25); }
+        ui.label(format!("{} %", (app.edit_zoom * 100.0).round() as u32));
+        if ui.button("+").on_hover_text("Timeline vergrößern").clicked() { app.edit_zoom = (app.edit_zoom * 1.25).min(8.0); }
+        if ui.button("Einpassen").clicked() { app.edit_zoom = 1.0; }
+        if ui.button("Teilen").clicked() {
+            if let Some(i) = app.edit_selected {
+                let clip = &app.edit_clips[i];
+                let offset = app.edit_playhead - app.edit_clips.iter().take(i).map(EditClip::length).sum::<f32>();
+                let split = clip.start + offset.clamp(0.0, clip.length());
+                if split > clip.start + 0.05 && split < clip.end - 0.05 {
+                    app.editor_snapshot(); let mut right = app.edit_clips[i].clone();
+                    right.start = split; app.edit_clips[i].end = split; app.edit_clips.insert(i + 1, right);
+                    app.edit_selected = Some(i + 1);
+                }
+            }
+        }
+        if ui.add_enabled(app.edit_selected.is_some(), egui::Button::new("Entfernen")).clicked() {
+            app.editor_snapshot(); if let Some(i) = app.edit_selected { app.edit_clips.remove(i); }
+            app.edit_selected = app.edit_clips.len().checked_sub(1); app.edit_playhead = app.edit_playhead.min(editor_total(&app.edit_clips));
+        }
+    });
+    ui.separator();
+    if app.edit_clips.is_empty() {
+        ui.group(|ui| { ui.add_space(24.0); ui.heading("Importiere ein Video, um loszulegen"); ui.label("Trimme Clips direkt an den Kanten, ziehe den Abspielkopf und passe Ein- und Ausblendungen an."); ui.add_space(24.0); });
+        return;
+    }
+    let total = editor_total(&app.edit_clips);
+    ui.horizontal(|ui| {
+        if ui.button("Ausgewählten Clip öffnen").clicked() {
+            if let Some(i) = app.edit_selected {
+                let path = app.edit_clips[i].path.clone();
+                if open_media(&path).is_err() { app.status = "Clip konnte nicht geöffnet werden".into(); }
+            }
+        }
+        ui.label(format!("Position {:.2} s / {:.2} s", app.edit_playhead, total));
+    });
+    let viewport = ui.available_width().max(260.0);
+    let pixels_per_second = (viewport / total.max(1.0) * app.edit_zoom).max(2.0);
+    egui::ScrollArea::horizontal().auto_shrink([false, false]).show(ui, |ui| {
+        let width = (total * pixels_per_second).max(viewport).max(320.0);
+        let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 112.0), egui::Sense::click_and_drag());
+        let painter = ui.painter_at(rect);
+        painter.rect_filled(rect, 8.0, Color32::from_rgb(25, 26, 34));
+        let step = if pixels_per_second > 70.0 { 1.0 } else if pixels_per_second > 24.0 { 2.0 } else { 5.0 };
+        let mut tick = 0.0;
+        while tick <= total {
+            let x = rect.left() + tick * pixels_per_second;
+            painter.line_segment([Pos2::new(x, rect.top()), Pos2::new(x, rect.bottom())], Stroke::new(1.0, Color32::from_gray(52)));
+            painter.text(Pos2::new(x + 4.0, rect.top() + 4.0), Align2::LEFT_TOP, format!("{tick:.0}s"), FontId::monospace(10.0), Color32::from_gray(175));
+            tick += step;
+        }
+        let mut cursor = 0.0;
+        let mut clip_rects = Vec::new();
+        for (i, clip) in app.edit_clips.iter().enumerate() {
+            let left = rect.left() + cursor * pixels_per_second;
+            let right = left + (clip.length() * pixels_per_second).max(10.0);
+            let r = egui::Rect::from_min_max(Pos2::new(left, rect.top() + 31.0), Pos2::new(right, rect.bottom() - 8.0));
+            let color = if app.edit_selected == Some(i) { Color32::from_rgb(89, 73, 139) } else { Color32::from_rgb(58, 55, 83) };
+            painter.rect_filled(r, 5.0, color); painter.rect_stroke(r, 5.0, Stroke::new(1.0, Color32::from_rgb(167, 154, 255)), egui::StrokeKind::Inside);
+            painter.text(r.left_center() + Vec2::new(12.0, 0.0), Align2::LEFT_CENTER, &clip.name, FontId::proportional(11.0), Color32::WHITE);
+            painter.rect_filled(egui::Rect::from_min_max(r.min, Pos2::new(r.left() + 9.0, r.bottom())), 4.0, Color32::from_rgb(213, 202, 255));
+            painter.rect_filled(egui::Rect::from_min_max(Pos2::new(r.right() - 9.0, r.top()), r.max), 4.0, Color32::from_rgb(213, 202, 255));
+            clip_rects.push((i, r)); cursor += clip.length();
+        }
+        if response.drag_started() {
+            if let Some(pointer) = response.interact_pointer_pos() {
+                app.editor_snapshot();
+                let mut mode = EditorDrag::Playhead;
+                for (i, r) in &clip_rects {
+                    if r.contains(pointer) {
+                        app.edit_selected = Some(*i);
+                        if pointer.x <= r.left() + 11.0 { mode = EditorDrag::TrimStart(*i, app.edit_clips[*i].start); }
+                        else if pointer.x >= r.right() - 11.0 { mode = EditorDrag::TrimEnd(*i, app.edit_clips[*i].end); }
+                        break;
+                    }
+                }
+                app.edit_drag = Some(mode);
+            }
+        }
+        if response.dragged() {
+            if let (Some(pointer), Some(mode)) = (response.interact_pointer_pos(), app.edit_drag) {
+                match mode {
+                    EditorDrag::Playhead => app.edit_playhead = ((pointer.x - rect.left()) / pixels_per_second).clamp(0.0, editor_total(&app.edit_clips)),
+                    EditorDrag::TrimStart(i, original) => {
+                        let delta = response.drag_delta().x / pixels_per_second;
+                        app.edit_clips[i].start = (original + delta).clamp(0.0, app.edit_clips[i].end - 0.05);
+                    }
+                    EditorDrag::TrimEnd(i, original) => {
+                        let delta = response.drag_delta().x / pixels_per_second;
+                        app.edit_clips[i].end = (original + delta).clamp(app.edit_clips[i].start + 0.05, app.edit_clips[i].duration);
+                    }
+                }
+            }
+        }
+        if response.drag_stopped() { app.edit_drag = None; }
+        if response.clicked() {
+            if let Some(pointer) = response.interact_pointer_pos() {
+                app.edit_playhead = ((pointer.x - rect.left()) / pixels_per_second).clamp(0.0, total);
+                if let Some((i, _)) = clip_rects.iter().find(|(_, r)| r.contains(pointer)) { app.edit_selected = Some(*i); }
+            }
+        }
+        let head_x = rect.left() + app.edit_playhead * pixels_per_second;
+        painter.line_segment([Pos2::new(head_x, rect.top()), Pos2::new(head_x, rect.bottom())], Stroke::new(2.0, Color32::from_rgb(211, 202, 255)));
+    });
+    if let Some(i) = app.edit_selected.filter(|i| *i < app.edit_clips.len()) {
+        ui.separator();
+        ui.heading(format!("Clip · {}", app.edit_clips[i].name));
+        ui.label(app.edit_clips[i].path.display().to_string());
+        let mut start = app.edit_clips[i].start; let mut end = app.edit_clips[i].end;
+        let mut duration = app.edit_clips[i].duration; let mut fade_in = app.edit_clips[i].fade_in; let mut fade_out = app.edit_clips[i].fade_out;
+        ui.horizontal(|ui| {
+            ui.label("Start"); ui.add(egui::DragValue::new(&mut start).range(0.0..=duration).speed(0.1).suffix(" s"));
+            ui.label("Ende"); ui.add(egui::DragValue::new(&mut end).range(0.05..=duration).speed(0.1).suffix(" s"));
+            ui.label("Quelldauer"); ui.add(egui::DragValue::new(&mut duration).range(0.1..=86400.0).speed(0.2).suffix(" s"));
+        });
+        ui.horizontal(|ui| {
+            ui.label("Einblenden"); ui.add(egui::DragValue::new(&mut fade_in).range(0.0..=10.0).speed(0.1).suffix(" s"));
+            ui.label("Ausblenden"); ui.add(egui::DragValue::new(&mut fade_out).range(0.0..=10.0).speed(0.1).suffix(" s"));
+        });
+        let mut slider = app.edit_playhead;
+        if ui.add(egui::Slider::new(&mut slider, 0.0..=total).text("Abspielkopf")).changed() { app.edit_playhead = slider; }
+        if [start, end, duration, fade_in, fade_out] != [app.edit_clips[i].start, app.edit_clips[i].end, app.edit_clips[i].duration, app.edit_clips[i].fade_in, app.edit_clips[i].fade_out] {
+            app.editor_snapshot();
+            let clip = &mut app.edit_clips[i]; clip.duration = duration.max(0.1); clip.start = start.clamp(0.0, clip.duration - 0.05);
+            clip.end = end.clamp(clip.start + 0.05, clip.duration); clip.fade_in = fade_in; clip.fade_out = fade_out;
+        }
+    }
+    ui.label("Tastatur: ←/→ springen, Shift+←/→ 5 s, Entf entfernen, Strg/Cmd+Z rückgängig.");
+}
+
+fn editor_total(clips: &[EditClip]) -> f32 { clips.iter().map(EditClip::length).sum() }
+
+fn open_media(path: &std::path::Path) -> std::io::Result<()> {
+    #[cfg(target_os = "windows")]
+    { Command::new("cmd").args(["/C", "start", ""]).arg(path).spawn().map(|_| ()) }
+    #[cfg(target_os = "macos")]
+    { Command::new("open").arg(path).spawn().map(|_| ()) }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    { Command::new("xdg-open").arg(path).spawn().map(|_| ()) }
 }
 
 fn main() -> eframe::Result<()> {
