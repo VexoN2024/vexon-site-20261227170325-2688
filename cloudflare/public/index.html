@@ -83,18 +83,24 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 .chat-log{height:clamp(270px,43vh,530px)}.core-workspace #studioView .workspace,.core-workspace #studioView .lower{grid-template-columns:1fr}
 .extra-panel{background:linear-gradient(145deg,#142740e8,#0b1429e8)}
 @media(max-width:900px){.core-workspace{grid-template-columns:1fr}#corePanel{position:relative;top:0}#corePanel .core{min-height:0}#corePanel canvas{height:clamp(260px,55vw,420px)}}
-</style></head>
+</style><link rel="stylesheet" href="./workspace.css"></head>
 <body>
 <div class="ambient-hud" aria-hidden="true"><svg viewBox="0 0 1500 850" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ambientStroke" x1="0" x2="1"><stop stop-color="#7af6e0" stop-opacity=".15"/><stop offset=".5" stop-color="#73a8ef" stop-opacity=".55"/><stop offset="1" stop-color="#a7a5ff" stop-opacity=".15"/></linearGradient></defs><g id="ambientLines"></g></svg></div><div class="backdrop" aria-hidden="true"></div>
 <div class="shell">
-<header>
+
+
+
+<aside class="workspace-sidebar" id="workspaceSidebar" aria-label="Workspace-Navigation"><header>
  <div class="identity"><div class="emblem" aria-hidden="true"><svg width="29" height="29" viewBox="0 0 32 32" fill="none"><path d="M4 5L16 27 28 5M9 5l7 14 7-14" stroke="#5eead4" stroke-width="2.5" stroke-linejoin="round"/></svg></div><div><div class="brand">VEXON</div><div class="micro">Interface / 01</div></div></div>
  <div class="online"><span class="dot"></span> SYSTEM READY</div><time id="clock" class="clock">--:--:--</time>
-</header>
-<nav class="top-tabs" aria-label="Vexon Bereiche" role="tablist"><button role="tab" data-view="chatView" aria-controls="chatView" aria-selected="true">AI Chat</button><button role="tab" data-view="studioView" aria-controls="studioView" aria-selected="false">Code Studio</button><button role="tab" data-view="visualView" aria-controls="visualView" aria-selected="false">Visual Core</button><button role="tab" data-view="agentView" aria-controls="agentView" aria-selected="false">Agent</button><button role="tab" data-view="settingsView" aria-controls="settingsView" aria-selected="false">Einstellungen</button><button role="tab" data-view="desktopView" aria-controls="desktopView" aria-selected="false">Desktop App</button></nav>
-<section class="hero"><div><div class="eyebrow">Developer workspace</div><h1>Vexon Core</h1><p>KI-Workspace mit Sprache, Code und Visualisierung.</p></div></section>
-<main class="core-workspace"><div id="corePanel"><section class="panel core">
- <div class="core-head"><div class="panel-title">02 / Core visualizer</div><span>3D · LIVE</span></div>
+</header><nav class="top-tabs" aria-label="Vexon Bereiche" role="tablist"><button role="tab" data-view="chatView" aria-controls="chatView" aria-selected="true">AI Chat</button><button role="tab" data-view="studioView" aria-controls="studioView" aria-selected="false">Code Studio</button><button role="tab" data-view="visualView" aria-controls="visualView" aria-selected="false">Visual Core</button><button role="tab" data-view="agentView" aria-controls="agentView" aria-selected="false">Agent</button><button role="tab" data-view="settingsView" aria-controls="settingsView" aria-selected="false">Einstellungen</button><button role="tab" data-view="desktopView" aria-controls="desktopView" aria-selected="false">Desktop App</button></nav><aside class="chat-side">
+  <div class="panel-title">Chatverlauf</div>
+  <button class="primary" id="newChat">+ Neuer Chat</button>
+  <div class="chat-list" id="chatList"></div>
+  <button id="deleteChat">Chat löschen</button>
+  <span class="chat-hint">Verläufe bleiben in diesem Browser.</span>
+ </aside><footer><span>VEXON / Personal developer project</span><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688">Source on GitHub ↗</a></footer></aside><main class="core-workspace"><div class="mobile-bar"><button id="sidebarToggle" type="button" aria-controls="workspaceSidebar" aria-expanded="false">☰ <span>Menü</span></button><strong>VEXON</strong></div><section class="hero"><div><div class="eyebrow">Vexon / Workspace</div><h1>Workspace</h1><p>Dein KI-Arbeitsbereich für Gespräche und Code.</p></div></section><div id="corePanel"><section class="panel core">
+ <div class="core-head"><div class="panel-title">Visual Core</div><span>3D</span></div>
  <canvas id="orb" aria-label="Animierte räumliche Darstellung eines leuchtenden Drahtgitterkerns" role="img"></canvas>
  <div class="core-foot"><span id="coreState" role="status">Bereit</span><div class="actions"><button id="coreListen" type="button">🎙 Sprechen</button><button id="coreReplay" type="button">Antwort hören</button><button id="coreStop" type="button">Stopp</button><button id="motion" type="button">Pause</button></div></div>
 </section></div>
@@ -122,18 +128,12 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 @media(max-width:700px){.chat-shell{grid-template-columns:1fr}.chat-side{border-right:0;border-bottom:1px solid var(--line)}.chat-list{max-height:105px}.chat-log{height:300px;padding:12px}.chat-top,.chat-compose{padding:12px}}
 </style>
 <div id="chatView"><section class="panel chat-shell" aria-label="Vexon KI-Chat">
- <aside class="chat-side">
-  <div class="panel-title">Chat archive</div>
-  <button class="primary" id="newChat">+ Neuer Chat</button>
-  <div class="chat-list" id="chatList"></div>
-  <button id="deleteChat">Chat löschen</button>
-  <span class="chat-hint">Verläufe bleiben in diesem Browser.</span>
- </aside>
+ 
  <div class="chat-main">
   <div class="chat-top"><div class="panel-title">Vexon AI / Chat</div><span class="micro" id="modelBadge">Offline</span></div>
   <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
   <div class="chat-compose">
-   <div id="modelStatus" class="chat-status" role="status">Vexon Cloud · GPT-OSS 20B</div><div id="keyPanel"><label for="apiKey">Groq API-Key</label><input id="apiKey" type="password" autocomplete="off" placeholder="API-Key eingeben" style="width:100%;padding:8px;border:1px solid #344964;border-radius:8px;background:#0b1528;color:inherit"><p class="chat-hint"><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">API-Key bei Groq erstellen ↗</a>. Der Key bleibt nur während dieser Sitzung im Arbeitsspeicher.</p><div class="actions"><button id="loadModel" class="primary">Cloud verbinden</button></div></div><div class="actions"><button id="disconnect" hidden>Verbindung trennen</button></div><label for="prompt">Nachricht an Vexon</label>
+   <div id="modelStatus" class="chat-status" role="status">Vexon Cloud · GPT-OSS 20B</div><div id="keyPanel" hidden><label for="apiKey">Groq API-Key</label><input id="apiKey" type="password" autocomplete="off" placeholder="API-Key eingeben" style="width:100%;padding:8px;border:1px solid #344964;border-radius:8px;background:#0b1528;color:inherit"><p class="chat-hint"><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">API-Key bei Groq erstellen ↗</a>. Der Key bleibt nur während dieser Sitzung im Arbeitsspeicher.</p><div class="actions"><button id="loadModel" class="primary">Cloud verbinden</button></div></div><div class="actions"><button id="disconnect" hidden>Verbindung trennen</button></div><label for="prompt">Nachricht an Vexon</label>
    <textarea id="prompt" placeholder="Schreibe eine Nachricht …" maxlength="6000"></textarea>
 <div class="actions"><button id="attachText" type="button">Textdatei anhängen</button><button id="removeText" type="button" hidden>Anhang entfernen</button></div>
 <input id="textFile" type="file" accept=".txt,.md,.rs,.js,.ts,.jsx,.tsx,.py,.json,.css,.html,.toml,.yaml,.yml,.c,.cpp,.h,.java" hidden>
@@ -144,7 +144,20 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
  </div>
 </section></div>
 
-<section id="visualView" class="panel extra-panel" hidden><div class="panel-title">Core controls</div><h2>Visual Core</h2><p>Der Kern bleibt während deiner Arbeit sichtbar. Starte die Spracheingabe oder höre die letzte Antwort direkt am Kern an.</p><div class="actions"><button id="openChat">Zum Chat</button><button id="openSettings">Stimme einstellen</button></div></section><div id="studioView" hidden><div class="workspace">
+<section id="visualView" class="panel extra-panel" hidden><div class="panel-title">Core controls</div><h2>Visual Core</h2><p>Der Kern bleibt während deiner Arbeit sichtbar. Starte die Spracheingabe oder höre die letzte Antwort direkt am Kern an.</p><div class="actions"><button id="openChat">Zum Chat</button><button id="openSettings">Stimme einstellen</button></div></section><div id="studioView" hidden>
+<section class="panel code-workspace" id="codeWorkspace">
+  <div class="panel-title">Code Studio</div><h2>Code-Editor</h2>
+  <p>Bearbeite einen Entwurf oder bespreche ihn mit Vexon.</p>
+  <div class="studio-switch" role="group" aria-label="Studio-Bereich">
+    <button id="editorTab" type="button" aria-pressed="true">Editor</button>
+    <button id="gradientTab" type="button" aria-pressed="false">Gradienten</button>
+  </div>
+  <div id="editorFields"><label for="editorLanguage">Sprache</label>
+  <select id="editorLanguage"><option value="js">JavaScript</option><option value="py">Python</option><option value="rs">Rust</option><option value="html">HTML</option><option value="css">CSS</option><option value="txt">Text</option></select>
+  <label for="codeEditor">Code</label><textarea id="codeEditor" spellcheck="false" placeholder="Code einfügen oder schreiben …"></textarea>
+  <div class="editor-actions"><button id="discussCode" class="primary" type="button">Im Chat besprechen</button><button id="copyCode" type="button">Kopieren</button><button id="saveCode" type="button">Datei herunterladen</button></div>
+  <p id="editorStatus" role="status">Entwürfe bleiben in diesem Browser.</p></div>
+</section><div id="gradientStudio" hidden><div class="workspace">
 <section class="panel">
  <div class="panel-title">01 / Controls</div>
  <label for="type">Gradienten-Typ</label><select id="type"><option value="linear">Linear</option><option value="radial">Radial</option></select>
@@ -165,7 +178,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 <section class="panel"><div class="panel-title">04 / Gradient preview</div><div id="preview" class="swatch" role="img" aria-label="Gradientenvorschau"></div><label>Presets</label><div class="presets" id="presets"></div></section>
 <section class="panel"><div class="panel-title">05 / CSS output</div><textarea id="code" readonly aria-label="Generierter CSS-Code"></textarea><div class="actions"><button class="primary" id="copy">CSS kopieren</button><button id="download">Download</button></div><div id="message" class="status" role="status" aria-live="polite"></div></section>
 </div>
-</div><section id="agentView" class="panel extra-panel" hidden>
+</div></div><section id="agentView" class="panel extra-panel" hidden>
 <div class="panel-title">Agent / Leitlinien</div><h2>Vexon Agent</h2>
 <p>JARVIS-inspirierte Leitlinien für den Assistenten.</p>
 <ol>
@@ -188,7 +201,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 <p>Automatisch nutzt die Sprach- und Regionseinstellungen des Browsers. Du kannst die Sprache jederzeit ändern. Die verfügbaren Stimmen kommen vom Browser und Betriebssystem.</p>
 <p>Die Spracherkennung kann einen Online-Dienst des Browsers verwenden. Erlaube den Mikrofonzugriff, wenn dein Browser fragt.</p>
 <p>Der KI-Chat nutzt Vexon Cloud. Auf der Cloudflare-Website ist kein Besucher-Key erforderlich.</p></section><section id="desktopView" class="panel extra-panel" hidden><div class="panel-title">Rust Desktop</div><h2>Vexon für Windows</h2><p>Die native Rust-App öffnet ein eigenes Fenster ohne Electron oder Browser. Die KI läuft über Vexon Cloud.</p><p><a class="btn" href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/releases/download/v0.3.0/Vexon-Native-Windows-x64.exe">Windows x64 herunterladen</a></p><p><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688/tree/main/desktop">Rust-Quellcode ansehen</a></p></section></main>
-<footer><span>VEXON / Personal developer project</span><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688">Source on GitHub ↗</a></footer>
+
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -560,5 +573,6 @@ if(ambient){
 
 </script>
 <script src="./core-control.js"></script>
+<script src="./workspace-ui.js"></script>
 </body>
 </html>
