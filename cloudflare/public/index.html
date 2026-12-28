@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head>
+<head><script>try{document.documentElement.dataset.theme=localStorage.getItem("vexon-theme-v1")==="dark"?"dark":"light"}catch{}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Vexon Interface – interaktives CSS-Gradientenstudio mit futuristischer Visualisierung.">
@@ -83,7 +83,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 .chat-log{height:clamp(270px,43vh,530px)}.core-workspace #studioView .workspace,.core-workspace #studioView .lower{grid-template-columns:1fr}
 .extra-panel{background:linear-gradient(145deg,#142740e8,#0b1429e8)}
 @media(max-width:900px){.core-workspace{grid-template-columns:1fr}#corePanel{position:relative;top:0}#corePanel .core{min-height:0}#corePanel canvas{height:clamp(260px,55vw,420px)}}
-</style><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./workspace-plus.css"></head>
+</style><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./workspace-plus.css"><link rel="stylesheet" href="./vexon-design.css"></head>
 <body>
 <div class="ambient-hud" aria-hidden="true"><svg viewBox="0 0 1500 850" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ambientStroke" x1="0" x2="1"><stop stop-color="#7af6e0" stop-opacity=".15"/><stop offset=".5" stop-color="#73a8ef" stop-opacity=".55"/><stop offset="1" stop-color="#a7a5ff" stop-opacity=".15"/></linearGradient></defs><g id="ambientLines"></g></svg></div><div class="backdrop" aria-hidden="true"></div>
 <div class="shell">
@@ -91,7 +91,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 
 
 <aside class="workspace-sidebar" id="workspaceSidebar" aria-label="Workspace-Navigation"><header>
- <div class="identity"><div class="emblem" aria-hidden="true"><svg width="29" height="29" viewBox="0 0 32 32" fill="none"><path d="M4 5L16 27 28 5M9 5l7 14 7-14" stroke="#5eead4" stroke-width="2.5" stroke-linejoin="round"/></svg></div><div><div class="brand">VEXON</div><div class="micro">Interface / 01</div></div></div>
+ <div class="identity"><div class="emblem" aria-hidden="true"><svg width="29" height="29" viewBox="0 0 32 32" fill="none"><path d="M4 5L16 27 28 5M9 5l7 14 7-14" stroke="#5eead4" stroke-width="2.5" stroke-linejoin="round"/></svg></div><div><div class="brand">VEXON</div><div class="micro">AI Workspace</div></div></div>
  <div class="online"><span class="dot"></span> SYSTEM READY</div><time id="clock" class="clock">--:--:--</time>
 </header><nav class="top-tabs" aria-label="Vexon Bereiche" role="tablist"><button role="tab" data-view="chatView" aria-controls="chatView" aria-selected="true">AI Chat</button><button role="tab" data-view="studioView" aria-controls="studioView" aria-selected="false">Code Studio</button><button role="tab" data-view="visualView" aria-controls="visualView" aria-selected="false">Visual Core</button><button role="tab" data-view="agentView" aria-controls="agentView" aria-selected="false">Agent</button><button role="tab" data-view="settingsView" aria-controls="settingsView" aria-selected="false">Einstellungen</button><button role="tab" data-view="desktopView" aria-controls="desktopView" aria-selected="false">Desktop App</button></nav><aside class="chat-side">
   <div class="panel-title">Chatverlauf</div>
@@ -99,7 +99,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
   <div class="chat-list" id="chatList"></div>
   <button id="deleteChat">Chat löschen</button>
   <span class="chat-hint">Verläufe bleiben in diesem Browser.</span>
- </aside><footer><span>VEXON / Personal developer project</span><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688">Source on GitHub ↗</a></footer></aside><main class="core-workspace"><div class="mobile-bar"><button id="sidebarToggle" type="button" aria-controls="workspaceSidebar" aria-expanded="false">☰ <span>Menü</span></button><strong>VEXON</strong></div><section class="hero"><div><div class="eyebrow">Vexon / Workspace</div><h1>Workspace</h1><p>Dein KI-Arbeitsbereich für Gespräche und Code.</p></div></section><div id="corePanel"><section class="panel core">
+ </aside><footer><span>Vexon Workspace</span><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688">Source on GitHub ↗</a></footer></aside><main class="core-workspace"><div class="mobile-bar"><button id="sidebarToggle" type="button" aria-controls="workspaceSidebar" aria-expanded="false">☰ <span>Menü</span></button><strong>VEXON</strong></div><section class="hero"><div><div class="eyebrow">Vexon / Workspace</div><h1>Workspace</h1><p>Dein KI-Arbeitsbereich für Gespräche und Code.</p></div></section><div id="corePanel"><section class="panel core">
  <div class="core-head"><div class="panel-title">Visual Core</div><span>3D</span></div>
  <canvas id="orb" aria-label="Animierte räumliche Darstellung eines leuchtenden Drahtgitterkerns" role="img"></canvas>
  <div class="core-foot"><span id="coreState" role="status">Bereit</span><div class="actions"><button id="coreListen" type="button">🎙 Sprechen</button><button id="coreReplay" type="button">Antwort hören</button><button id="coreStop" type="button">Stopp</button><button id="motion" type="button">Pause</button></div></div>
@@ -575,5 +575,6 @@ if(ambient){
 <script src="./core-control.js"></script>
 <script src="./workspace-ui.js"></script>
 <script src="./workspace-plus.js"></script>
+<script src="./vexon-appearance.js"></script>
 </body>
 </html>
