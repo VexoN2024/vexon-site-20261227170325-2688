@@ -257,16 +257,23 @@ function draw(){
  if(!w||!h)return;
  ctx.clearRect(0,0,w,h);
  const cx=w/2,cy=h/2,R=Math.min(w,h)*.42*(window.coreSpeaking ? 1+0.025*Math.sin(performance.now()*.012) : window.vexonCoreMode==="listening" ? 1+0.015*Math.sin(performance.now()*.008) : 1);
- for(let j=0;j<5;j++){
-  const r=R*(.52+j*.17);ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='rgba(125,211,252,'+(j===4?.38:.19)+')';ctx.lineWidth=1;ctx.stroke();
+ const mode=window.vexonCoreMode, hue=mode==="listening"?173:mode==="thinking"?265:mode==="speaking"?195:228;
+ const ink=(alpha)=>'hsla('+hue+',90%,'+(document.documentElement.dataset.theme==="light"?36:73)+'%,'+alpha+')';
+ for(let j=0;j<4;j++){
+  const r=R*(.52+j*.21);ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle=ink(j===3?.36:.19);ctx.lineWidth=1;ctx.stroke();
  }
  for(let i=0;i<120;i++){
   const a=i*Math.PI/60,r=R*1.18,r2=r-(i%5===0?9:4);
-  line([[cx+Math.cos(a)*r,cy+Math.sin(a)*r],[cx+Math.cos(a)*r2,cy+Math.sin(a)*r2]],i%5===0?'#5eead4aa':'#7dd3fc44');
+  line([[cx+Math.cos(a)*r,cy+Math.sin(a)*r],[cx+Math.cos(a)*r2,cy+Math.sin(a)*r2]],ink(i%5===0?.8:.32));
  }
  for(let j=0;j<3;j++){
-  ctx.beginPath();ctx.arc(cx,cy,R*(.72+j*.21),phase*.25+j*2.1,phase*.25+j*2.1+.65);
-  ctx.strokeStyle=j===1?'#a5b4fc':'#5eead4';ctx.lineWidth=2;ctx.shadowColor='#5eead4';ctx.shadowBlur=9;ctx.stroke();ctx.shadowBlur=0;
+  const direction=j%2?-1:1, start=phase*.18*direction+j*2.1;
+  for(let k=0;k<3;k++){
+   const a=start+k*Math.PI*2/3;
+   ctx.beginPath();ctx.arc(cx,cy,R*(.72+j*.21),a,a+(k===0?.68:.24));
+   ctx.strokeStyle=ink(k===0?1:.65);ctx.lineWidth=k===0?2.5:1.5;
+   ctx.shadowColor=ink(.8);ctx.shadowBlur=7;ctx.stroke();ctx.shadowBlur=0;
+  }
  }
  const rot=phase*.28,cr=Math.cos(rot),sr=Math.sin(rot),tilt=.72;
  function project(u,v){
@@ -277,21 +284,21 @@ function draw(){
   const scale=R*1.02/(1+zzz*.19);
   return [cx+xx*scale,cy+yy*scale,zzz];
  }
- ctx.shadowColor=coreColor;ctx.shadowBlur=5;
+ ctx.shadowColor=ink(.7);ctx.shadowBlur=4;
  for(let i=0;i<42;i++){
   const u=i*Math.PI*2/42,pts=[];
   for(let j=0;j<=32;j++)pts.push(project(u,j*Math.PI*2/32));
-  line(pts,'rgba(94,234,212,.48)',.75);
+  line(pts,ink(.58),.75);
  }
  for(let j=0;j<16;j++){
   const v=j*Math.PI*2/16,pts=[];
   for(let i=0;i<=72;i++)pts.push(project(i*Math.PI*2/72,v));
-  line(pts,'rgba(129,140,248,.62)',.8);
+  line(pts,ink(.75),.8);
  }
  ctx.shadowBlur=0;
  for(let i=0;i<12;i++){
   const a=i*Math.PI/6+phase*.18,x=cx+Math.cos(a)*R*.91,y=cy+Math.sin(a)*R*.91;
-  ctx.beginPath();ctx.arc(x,y,i%3===0?2.7:1.5,0,Math.PI*2);ctx.fillStyle='#b9fff4';ctx.fill();
+  ctx.beginPath();ctx.arc(x,y,i%3===0?2.7:1.5,0,Math.PI*2);ctx.fillStyle=ink(1);ctx.fill();
  }
 }
 function frame(t){if(!previous)previous=t;const dt=Math.min(50,t-previous);previous=t;if(playing&&!document.hidden){phase+=dt*.001*(window.vexonCoreMode==="thinking"?2.2:window.vexonCoreMode==="listening"?1.5:1);draw()}requestAnimationFrame(frame)}
