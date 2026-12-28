@@ -47,6 +47,7 @@
             <label>Blur-Stärke<input id="veBlur" type="range" min="0" max="90" value="0"></label>
             <label>Frame-Gewichtung<select id="veBlurWeight"><option value="gaussian">Weich</option><option value="equal">Gleichmäßig</option><option value="ascending">Mehr aktuelle Frames</option><option value="descending">Mehr frühere Frames</option><option value="pyramid">Mitte betonen</option></select></label>
             <label>Einblenden<select id="veFade"><option value="0">Aus</option><option value=".25">0,25 s</option><option value=".5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option></select></label>
+            <label>Ausblenden<select id="veFadeOut"><option value="0">Aus</option><option value=".25">0,25 s</option><option value=".5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option></select></label>
             <label>Clip-Lautstärke<input id="veVolume" type="range" min="0" max="100" value="100"></label>
             <hr>
             <label>Texteinblendung<input id="veTitle" type="text" maxlength="160" placeholder="Titel eingeben"></label>
@@ -63,6 +64,10 @@
       <section class="ve-timeline">
         <div class="ve-section-head"><h3>Timeline</h3>
           <div class="ve-tools">
+            <button id="veZoomOut" type="button" aria-label="Timeline verkleinern">−</button>
+            <span class="ve-zoom-value" id="veZoomValue">100 %</span>
+            <button id="veZoomIn" type="button" aria-label="Timeline vergrößern">+</button>
+            <button id="veZoomFit" type="button">Einpassen</button>
             <button id="veSplit" type="button" disabled>Teilen</button>
             <button id="veLeft" type="button" disabled>Nach links</button>
             <button id="veRight" type="button" disabled>Nach rechts</button>
@@ -111,7 +116,7 @@
   const assets = new Map(), undo = [], redo = [];
   let clips = [], selected = '', position = 0, playing = false, anchor = 0, anchorPos = 0;
   let activeAsset = null, lastFrame = '', audio = null, audioUrl = '', audioFile = null, audioContext, master, streamDest;
-  let exporting = null, exportChunks = [], exportCancelled = false, scale = 32, dragId = '';
+  let exporting = null, exportChunks = [], exportCancelled = false, scale = 32, dragId = '', timelineZoom = 1;
   let ratio = '16:9', fit = 'cover', musicVolume = .45;
   const id = () => Math.random().toString(36).slice(2);
   const duration = c => (c.out - c.in) / c.speed;
@@ -214,6 +219,10 @@
     if (c.fade && elapsed < c.fade) {
       ctx.fillStyle = 'rgba(0,0,0,' + clamp(1 - elapsed / c.fade, 0, 1) + ')'; ctx.fillRect(0, 0, w, h);
     }
+    const remaining = duration(c) - elapsed;
+    if (c.fadeOut && remaining < c.fadeOut) {
+      ctx.fillStyle = 'rgba(0,0,0,' + clamp(1 - remaining / c.fadeOut, 0, 1) + ')'; ctx.fillRect(0, 0, w, h);
+    }
     if (c.title) {
       const size = Math.round(Math.min(w, h) * c.font / 100);
       const y = c.position === 'top' ? h * .12 : c.position === 'center' ? h / 2 : h * .88;
@@ -301,12 +310,14 @@
     const c = chosen(); el('Selection').textContent = c ? assets.get(c.asset).name : 'Kein Clip ausgewählt.';
     if (!c) return;
     const values = { In: c.in.toFixed(2), Out: c.out.toFixed(2), Speed: c.speed, Filter: c.filter, Bright: c.bright,
-      Contrast: c.contrast, Blur: c.blur, BlurWeight: c.blurWeight, Fade: c.fade, Volume: c.volume, Title: c.title, Position: c.position, Font: c.font };
+      Contrast: c.contrast, Blur: c.blur, BlurWeight: c.blurWeight, Fade: c.fade, FadeOut: c.fadeOut || 0, Volume: c.volume, Title: c.title, Position: c.position, Font: c.font };
     for (const [k, v] of Object.entries(values)) el(k).value = String(v);
   }
   function renderTimeline() {
-    const length = total(), width = Math.max(el('Scroll').clientWidth || 500, length * 32, 320);
-    scale = length ? width / length : 32;
+    const length = total(), viewport = el('Scroll').clientWidth || 500;
+    scale = length ? Math.max(2, viewport / length * timelineZoom) : 32 * timelineZoom;
+    const width = Math.max(viewport, length * scale, 320);
+    el('ZoomValue').textContent = Math.round(timelineZoom * 100) + ' %';
     el('Track').style.width = width + 'px'; el('Ruler').replaceChildren(); el('Clips').replaceChildren();
     const step = scale > 90 ? 1 : scale > 28 ? 2 : 5;
     for (let t = 0; t <= length && t * scale < width - 18; t += step) {
@@ -320,6 +331,35 @@
       const thumb = assets.get(c.asset).thumb; if (thumb) b.style.backgroundImage = 'url("' + thumb + '")';
       b.setAttribute('aria-selected', String(c.id === selected)); b.dataset.id = c.id; b.draggable = true;
       b.onclick = () => selectClip(c.id);
+      const startHandle = document.createElement('span'), endHandle = document.createElement('span');
+      for (const [handle, side] of [[startHandle, 'start'], [endHandle, 'end']]) {
+        handle.className = 've-trim ve-trim-' + side; handle.tabIndex = 0; handle.setAttribute('role', 'slider');
+        handle.setAttribute('aria-label', side === 'start' ? 'Clip-Anfang trimmen' : 'Clip-Ende trimmen');
+        handle.onpointerdown = e => {
+          e.preventDefault(); e.stopPropagation(); if (exporting) return;
+          snapshot(); pause(); selected = c.id;
+          const x = e.clientX, originalIn = c.in, originalOut = c.out, max = assets.get(c.asset).video.duration;
+          handle.setPointerCapture(e.pointerId);
+          const move = ev => {
+            const delta = (ev.clientX - x) / scale * c.speed;
+            if (side === 'start') c.in = clamp(originalIn + delta, 0, c.out - .05);
+            else c.out = clamp(originalOut + delta, c.in + .05, max);
+            const index = clips.indexOf(c), startAt = clips.slice(0, index).reduce((sum, item) => sum + duration(item), 0);
+            b.style.left = startAt * scale + 'px'; b.style.width = Math.max(3, duration(c) * scale - 2) + 'px';
+            el('Seek').max = Math.max(.01, total()); fillFields(); updateHead(); draw();
+          };
+          const done = () => { handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', done); handle.removeEventListener('pointercancel', done); refresh(); };
+          handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', done, { once: true }); handle.addEventListener('pointercancel', done, { once: true });
+        };
+        handle.onkeydown = e => {
+          if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+          e.preventDefault(); snapshot(); const delta = (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 1 : .1);
+          if (side === 'start') c.in = clamp(c.in + delta, 0, c.out - .05);
+          else c.out = clamp(c.out + delta, c.in + .05, assets.get(c.asset).video.duration);
+          refresh();
+        };
+      }
+      b.append(startHandle, endHandle);
       b.ondragstart = () => { dragId = c.id; };
       b.ondragover = e => e.preventDefault();
       b.ondrop = e => { e.preventDefault(); e.stopPropagation(); if (!dragId || dragId === c.id || exporting) return;
@@ -354,7 +394,7 @@
     pause(); snapshot();
     for (const asset of added) {
       const c = { id: id(), asset, in: 0, out: assets.get(asset).video.duration, speed: 1, filter: 'none',
-        bright: 100, contrast: 100, blur: 0, blurWeight: 'gaussian', fade: 0, volume: 100, title: '', position: 'bottom', font: 6 };
+        bright: 100, contrast: 100, blur: 0, blurWeight: 'gaussian', fade: 0, fadeOut: 0, volume: 100, title: '', position: 'bottom', font: 6 };
       clips.push(c);
     }
     selectClip(clips[clips.length - added.length].id); message(added.length + ' Video(s) importiert.' + (added.length < list.length ? ' Einige Formate wurden übersprungen.' : ''));
@@ -382,6 +422,18 @@
   el('Start').onclick = () => { pause(); seek(0); };
   el('Seek').oninput = e => { const was = playing; seek(e.target.value); if (was) { anchor = performance.now(); anchorPos = position; } };
   el('Ruler').onclick = e => { const r = el('Track').getBoundingClientRect(); seek((e.clientX - r.left) / scale); };
+  el('ZoomOut').onclick = () => { timelineZoom = Math.max(.25, timelineZoom / 1.25); renderTimeline(); };
+  el('ZoomIn').onclick = () => { timelineZoom = Math.min(8, timelineZoom * 1.25); renderTimeline(); };
+  el('ZoomFit').onclick = () => { timelineZoom = 1; renderTimeline(); };
+  el('Head').onpointerdown = e => {
+    if (!clips.length) return;
+    e.preventDefault(); pause(); el('Head').setPointerCapture(e.pointerId);
+    const trackRect = el('Track').getBoundingClientRect();
+    const move = ev => seek((ev.clientX - trackRect.left) / scale);
+    move(e);
+    const done = () => { el('Head').removeEventListener('pointermove', move); el('Head').removeEventListener('pointerup', done); el('Head').removeEventListener('pointercancel', done); };
+    el('Head').addEventListener('pointermove', move); el('Head').addEventListener('pointerup', done, { once: true }); el('Head').addEventListener('pointercancel', done, { once: true });
+  };
   el('Split').onclick = () => {
     const loc = locationAt(position); if (!loc || exporting || loc.local - loc.clip.in < .05 || loc.clip.out - loc.local < .05) { message('Setze den Abspielkopf innerhalb eines Clips.'); return; }
     pause(); snapshot(); const original = loc.clip, right = { ...original, id: id(), in: loc.local };
@@ -399,7 +451,7 @@
   };
   el('Undo').onclick = () => restore(undo, redo); el('Redo').onclick = () => restore(redo, undo);
   const props = { In: 'in', Out: 'out', Speed: 'speed', Filter: 'filter', Bright: 'bright', Contrast: 'contrast',
-    Blur: 'blur', BlurWeight: 'blurWeight', Fade: 'fade', Volume: 'volume', Title: 'title', Position: 'position', Font: 'font' };
+    Blur: 'blur', BlurWeight: 'blurWeight', Fade: 'fade', FadeOut: 'fadeOut', Volume: 'volume', Title: 'title', Position: 'position', Font: 'font' };
   for (const [name, prop] of Object.entries(props)) {
     el(name).onchange = e => {
       const c = chosen(); if (!c) return;
@@ -494,6 +546,9 @@
     if (view.hidden || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName || '') || exporting) return;
     if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
     if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey) el('Split').click();
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); seek(position + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 5 : .25)); }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); el('Remove').click(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); (e.shiftKey ? el('Redo') : el('Undo')).click(); }
   });
   // MediaRecorder WebM files often omit Duration. Add it for players and re-import.
   async function finalizeWebm(blob, seconds) {
