@@ -36,6 +36,7 @@
         <aside class="ve-inspector">
           <h3>Clip-Einstellungen</h3>
           <p class="ve-hint" id="veSelection">Kein Clip ausgewählt.</p>
+          <p class="ve-hint">Blur-Frame-Blending im Browser. <a href="https://github.com/f0e/blur" target="_blank" rel="noopener noreferrer">Originalprojekt auf GitHub</a>. RIFE/SVP-Zwischenbildberechnung ist hier nicht enthalten.</p>
           <fieldset id="veFields" disabled>
             <label>Start (Sekunden)<input id="veIn" type="number" min="0" step="0.1"></label>
             <label>Ende (Sekunden)<input id="veOut" type="number" min="0" step="0.1"></label>
@@ -43,7 +44,8 @@
             <label>Farblook<select id="veFilter"><option value="none">Original</option><option value="warm">Warm</option><option value="cool">Kühl</option><option value="mono">Schwarzweiß</option><option value="vivid">Kräftig</option></select></label>
             <label>Helligkeit<input id="veBright" type="range" min="50" max="150" value="100"></label>
             <label>Kontrast<input id="veContrast" type="range" min="50" max="150" value="100"></label>
-            <label>Motion Blur<input id="veBlur" type="range" min="0" max="90" value="0"></label>
+            <label>Blur-Stärke<input id="veBlur" type="range" min="0" max="90" value="0"></label>
+            <label>Frame-Gewichtung<select id="veBlurWeight"><option value="gaussian">Weich</option><option value="equal">Gleichmäßig</option><option value="ascending">Mehr aktuelle Frames</option><option value="descending">Mehr frühere Frames</option><option value="pyramid">Mitte betonen</option></select></label>
             <label>Einblenden<select id="veFade"><option value="0">Aus</option><option value=".25">0,25 s</option><option value=".5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option></select></label>
             <label>Clip-Lautstärke<input id="veVolume" type="range" min="0" max="100" value="100"></label>
             <hr>
@@ -104,7 +106,8 @@
   const el = id => document.getElementById('ve' + id);
   const canvas = el('Canvas'), ctx = canvas.getContext('2d');
   const frame = document.createElement('canvas'), fctx = frame.getContext('2d');
-  const trail = document.createElement('canvas'), tctx = trail.getContext('2d');
+  const historyFrames = Array.from({ length: 6 }, () => document.createElement('canvas'));
+  let historyIndex = 0, historyCount = 0;
   const assets = new Map(), undo = [], redo = [];
   let clips = [], selected = '', position = 0, playing = false, anchor = 0, anchorPos = 0;
   let activeAsset = null, lastFrame = '', audio = null, audioUrl = '', audioFile = null, audioContext, master, streamDest;
@@ -157,7 +160,7 @@
     }
     return null;
   }
-  function resetTrail() { lastFrame = ''; tctx.clearRect(0, 0, trail.width, trail.height); }
+  function resetTrail() { lastFrame = ''; historyIndex = 0; historyCount = 0; }
   function dimensions(shortSide = 540) {
     const [a, b] = ratio.split(':').map(Number);
     return a >= b ? [Math.round(shortSide * a / b / 2) * 2, shortSide] :
@@ -165,7 +168,7 @@
   }
   function resizeCanvas(shortSide = 540) {
     const [w, h] = dimensions(shortSide);
-    for (const c of [canvas, frame, trail]) { c.width = w; c.height = h; }
+    for (const c of [canvas, frame, ...historyFrames]) { c.width = w; c.height = h; }
     resetTrail();
   }
   function filterFor(c) {
@@ -179,20 +182,34 @@
     const c = loc.clip, asset = assets.get(c.asset);
     if (!asset || asset.video.readyState < 2) return;
     const v = asset.video, w = canvas.width, h = canvas.height;
-    const key = c.id + ':' + v.currentTime.toFixed(3) + ':' + w + ':' + h + ':' + c.filter + ':' + c.bright + ':' + c.contrast + ':' + fit + ':' + c.blur;
+    const key = c.id + ':' + v.currentTime.toFixed(3) + ':' + w + ':' + h + ':' + c.filter + ':' + c.bright + ':' + c.contrast + ':' + fit + ':' + c.blur + ':' + c.blurWeight;
     if (key !== lastFrame) {
       fctx.fillStyle = '#101015'; fctx.fillRect(0, 0, w, h);
       const factor = (fit === 'cover' ? Math.max : Math.min)(w / v.videoWidth, h / v.videoHeight);
       const dw = v.videoWidth * factor, dh = v.videoHeight * factor;
       fctx.filter = filterFor(c); fctx.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh); fctx.filter = 'none';
-      if (!lastFrame.startsWith(c.id + ':') || !playing || !c.blur) {
-        tctx.globalAlpha = 1; tctx.drawImage(frame, 0, 0);
-      } else {
-        tctx.globalAlpha = 1 - c.blur / 100; tctx.drawImage(frame, 0, 0); tctx.globalAlpha = 1;
-      }
+      historyFrames[historyIndex].getContext('2d').drawImage(frame, 0, 0);
+      historyIndex = (historyIndex + 1) % historyFrames.length;
+      historyCount = Math.min(historyCount + 1, historyFrames.length);
       lastFrame = key;
     }
-    ctx.drawImage(trail, 0, 0);
+    const frameCount = c.blur && playing ? Math.min(historyCount, 1 + Math.ceil(c.blur / 18)) : 1;
+    const weights = [];
+    for (let i = 0; i < frameCount; i++) {
+      if (c.blurWeight === 'equal') weights.push(1);
+      else if (c.blurWeight === 'ascending') weights.push(i + 1);
+      else if (c.blurWeight === 'descending') weights.push(frameCount - i);
+      else if (c.blurWeight === 'pyramid') weights.push(1 + Math.min(i, frameCount - i - 1));
+      else { const distance = frameCount - i - 1; weights.push(Math.exp(-(distance * distance) / Math.max(1, frameCount * frameCount / 5))); }
+    }
+    const weightTotal = weights.reduce((sum, weight) => sum + weight, 0) || 1;
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < frameCount; i++) {
+      const bufferIndex = (historyIndex - frameCount + i + historyFrames.length * 2) % historyFrames.length;
+      ctx.globalAlpha = weights[i] / weightTotal;
+      ctx.drawImage(historyFrames[bufferIndex], 0, 0);
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     const elapsed = position - loc.start;
     if (c.fade && elapsed < c.fade) {
       ctx.fillStyle = 'rgba(0,0,0,' + clamp(1 - elapsed / c.fade, 0, 1) + ')'; ctx.fillRect(0, 0, w, h);
@@ -284,7 +301,7 @@
     const c = chosen(); el('Selection').textContent = c ? assets.get(c.asset).name : 'Kein Clip ausgewählt.';
     if (!c) return;
     const values = { In: c.in.toFixed(2), Out: c.out.toFixed(2), Speed: c.speed, Filter: c.filter, Bright: c.bright,
-      Contrast: c.contrast, Blur: c.blur, Fade: c.fade, Volume: c.volume, Title: c.title, Position: c.position, Font: c.font };
+      Contrast: c.contrast, Blur: c.blur, BlurWeight: c.blurWeight, Fade: c.fade, Volume: c.volume, Title: c.title, Position: c.position, Font: c.font };
     for (const [k, v] of Object.entries(values)) el(k).value = String(v);
   }
   function renderTimeline() {
@@ -337,7 +354,7 @@
     pause(); snapshot();
     for (const asset of added) {
       const c = { id: id(), asset, in: 0, out: assets.get(asset).video.duration, speed: 1, filter: 'none',
-        bright: 100, contrast: 100, blur: 0, fade: 0, volume: 100, title: '', position: 'bottom', font: 6 };
+        bright: 100, contrast: 100, blur: 0, blurWeight: 'gaussian', fade: 0, volume: 100, title: '', position: 'bottom', font: 6 };
       clips.push(c);
     }
     selectClip(clips[clips.length - added.length].id); message(added.length + ' Video(s) importiert.' + (added.length < list.length ? ' Einige Formate wurden übersprungen.' : ''));
@@ -382,11 +399,11 @@
   };
   el('Undo').onclick = () => restore(undo, redo); el('Redo').onclick = () => restore(redo, undo);
   const props = { In: 'in', Out: 'out', Speed: 'speed', Filter: 'filter', Bright: 'bright', Contrast: 'contrast',
-    Blur: 'blur', Fade: 'fade', Volume: 'volume', Title: 'title', Position: 'position', Font: 'font' };
+    Blur: 'blur', BlurWeight: 'blurWeight', Fade: 'fade', Volume: 'volume', Title: 'title', Position: 'position', Font: 'font' };
   for (const [name, prop] of Object.entries(props)) {
     el(name).onchange = e => {
       const c = chosen(); if (!c) return;
-      snapshot(); let value = ['filter', 'title', 'position'].includes(prop) ? e.target.value : Number(e.target.value);
+      snapshot(); let value = ['filter', 'title', 'position', 'blurWeight'].includes(prop) ? e.target.value : Number(e.target.value);
       const max = assets.get(c.asset).video.duration;
       if (prop === 'in') value = clamp(value || 0, 0, c.out - .05);
       if (prop === 'out') value = clamp(value || max, c.in + .05, max);
