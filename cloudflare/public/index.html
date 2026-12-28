@@ -257,7 +257,6 @@ function draw(){
  if(!w||!h)return;
  ctx.clearRect(0,0,w,h);
  const cx=w/2,cy=h/2,R=Math.min(w,h)*.42*(window.coreSpeaking ? 1+0.025*Math.sin(performance.now()*.012) : window.vexonCoreMode==="listening" ? 1+0.015*Math.sin(performance.now()*.008) : 1);
- const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.22);glow.addColorStop(0,'rgba(45,212,191,.23)');glow.addColorStop(.55,'rgba(59,130,246,.13)');glow.addColorStop(1,'rgba(67,56,202,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
  for(let j=0;j<5;j++){
   const r=R*(.52+j*.17);ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='rgba(125,211,252,'+(j===4?.38:.19)+')';ctx.lineWidth=1;ctx.stroke();
  }

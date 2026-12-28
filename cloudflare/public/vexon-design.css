@@ -157,3 +157,18 @@ body {
   .shell .sidebar-scrim { background: #30271d88; }
   .shell.sidebar-open .sidebar-scrim { display: block; }
 }
+/* The core sits directly on the workspace surface. */
+.shell #corePanel .core, .shell #visualView .core {
+  background: transparent; border-color: transparent; box-shadow: none;
+  color: var(--text);
+}
+.shell #corePanel .core-head .panel-title,
+.shell #corePanel .core-head span { color: var(--muted); }
+.shell #corePanel .core-head span { border-color: var(--border); }
+.shell #corePanel .core-foot { background: transparent; color: var(--muted); }
+.shell #corePanel button:not(.primary) {
+  background: var(--surface); border-color: var(--border); color: var(--text);
+}
+.shell #corePanel button:not(.primary):hover { background: var(--surface-hover); }
+:root[data-theme="light"] #corePanel canvas,
+:root[data-theme="light"] #visualView canvas { filter: brightness(.58) saturate(1.3); }
