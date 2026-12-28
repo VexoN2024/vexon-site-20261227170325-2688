@@ -3,15 +3,6 @@ const shell = document.querySelector('.shell');
 const sidebarToggle = $('sidebarToggle');
 const sidebar = $('workspaceSidebar');
 sidebar.querySelector('header').after($('newChat'));
-const coreExpand = document.createElement('button');
-coreExpand.type = 'button'; coreExpand.className = 'core-expand';
-coreExpand.textContent = 'Steuern'; coreExpand.setAttribute('aria-expanded', 'false');
-document.querySelector('#corePanel .core-head').append(coreExpand);
-coreExpand.onclick = () => {
-  const open = $('corePanel').classList.toggle('core-expanded');
-  coreExpand.setAttribute('aria-expanded', String(open));
-  coreExpand.textContent = open ? 'Schließen' : 'Steuern';
-};
 const toolbar = document.createElement('div');
 toolbar.className = 'compose-toolbar';
 $('prompt').after(toolbar);

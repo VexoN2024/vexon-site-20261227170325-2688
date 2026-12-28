@@ -100,9 +100,9 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
   <button id="deleteChat">Chat löschen</button>
   <span class="chat-hint">Verläufe bleiben in diesem Browser.</span>
  </aside><footer><span>Vexon Workspace</span><a href="https://github.com/VexoN2024/vexon-site-20261227170325-2688">Source on GitHub ↗</a></footer></aside><main class="core-workspace"><div class="mobile-bar"><button id="sidebarToggle" type="button" aria-controls="workspaceSidebar" aria-expanded="false">☰ <span>Menü</span></button><strong>VEXON</strong></div><section class="hero"><div><div class="eyebrow">Vexon / Workspace</div><h1>Workspace</h1><p>Dein KI-Arbeitsbereich für Gespräche und Code.</p></div></section><div id="corePanel"><section class="panel core">
- <div class="core-head"><div class="panel-title">Visual Core</div><span>3D</span></div>
+ <div class="core-head"><div class="panel-title">Visual Core</div><span hidden>3D</span></div>
  <canvas id="orb" aria-label="Animierte räumliche Darstellung eines leuchtenden Drahtgitterkerns" role="img"></canvas>
- <div class="core-foot"><span id="coreState" role="status">Bereit</span><div class="actions"><button id="coreListen" type="button">🎙 Sprechen</button><button id="coreReplay" type="button">Antwort hören</button><button id="coreStop" type="button">Stopp</button><button id="motion" type="button">Pause</button></div></div>
+ <div class="core-foot"><span id="coreState" role="status" class="core-status"></span><div class="actions"><button id="coreListen" type="button" aria-pressed="false">Start</button><button id="coreReplay" type="button" hidden>Antwort hören</button><button id="coreStop" type="button" hidden>Stopp</button><button id="motion" type="button" hidden>Pause</button></div></div>
 </section></div>
 <style>
 .chat-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:0;padding:0;margin-bottom:16px;min-height:460px}
@@ -138,7 +138,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 <div class="actions"><button id="attachText" type="button">Textdatei anhängen</button><button id="removeText" type="button" hidden>Anhang entfernen</button></div>
 <input id="textFile" type="file" accept=".txt,.md,.rs,.js,.ts,.jsx,.tsx,.py,.json,.css,.html,.toml,.yaml,.yml,.c,.cpp,.h,.java" hidden>
 <div id="attachmentStatus" class="chat-hint" role="status">Anhänge werden beim Senden an Vexon Cloud übertragen und im Chatverlauf gespeichert.</div>
-   <div class="actions"><button id="voiceChat" type="button">🎙 Sprechen &amp; senden</button><button id="sendChat" class="primary" disabled>Senden ↑</button><button id="stopChat" hidden>Stoppen</button></div>
+   <div class="actions"><button id="voiceChat" type="button">Sprechen &amp; senden</button><button id="sendChat" class="primary" disabled>Senden ↑</button><button id="stopChat" hidden>Stoppen</button></div>
    <div class="chat-hint">Enter sendet · Shift + Enter für eine neue Zeile</div>
   </div>
  </div>
@@ -194,7 +194,7 @@ body{background:radial-gradient(ellipse at 18% 8%,#139d9a55,transparent 35%),rad
 </section><section id="settingsView" class="panel extra-panel" hidden><div class="panel-title">Voice settings</div><h2>Einstellungen</h2><label for="voiceLanguage">Sprache</label>
 <select id="voiceLanguage"><option value="auto">Automatisch (Browserregion)</option><option value="de-DE">Deutsch</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="fr-FR">Français</option><option value="es-ES">Español</option><option value="it-IT">Italiano</option><option value="pt-BR">Português</option><option value="ja-JP">日本語</option></select>
 <p id="localeInfo"></p><label for="voiceChoice">Stimme</label><select id="voiceChoice"><option value="auto">Automatisch</option></select>
-<label><input id="autoSpeak" type="checkbox" checked> KI-Antworten vorlesen</label>
+<label><input id="autoSpeak" type="checkbox"> KI-Antworten vorlesen</label>
 <label for="voiceRate">Sprechtempo</label><input id="voiceRate" type="range" min="0.7" max="1.3" step="0.05" value="0.95">
 <label for="voicePitch">Tonhöhe</label><input id="voicePitch" type="range" min="0.5" max="1.5" step="0.05" value="0.8">
 <div class="actions"><button id="testVoice" type="button">Stimme testen</button><button id="stopVoice" type="button">Stimme stoppen</button></div>
@@ -259,22 +259,8 @@ function draw(){
  const cx=w/2,cy=h/2,R=Math.min(w,h)*.42*(window.coreSpeaking ? 1+0.025*Math.sin(performance.now()*.012) : window.vexonCoreMode==="listening" ? 1+0.015*Math.sin(performance.now()*.008) : 1);
  const mode=window.vexonCoreMode, hue=mode==="listening"?173:mode==="thinking"?265:mode==="speaking"?195:228;
  const ink=(alpha)=>'hsla('+hue+',90%,'+(document.documentElement.dataset.theme==="light"?36:73)+'%,'+alpha+')';
- for(let j=0;j<4;j++){
-  const r=R*(.52+j*.21);ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle=ink(j===3?.36:.19);ctx.lineWidth=1;ctx.stroke();
- }
- for(let i=0;i<120;i++){
-  const a=i*Math.PI/60,r=R*1.18,r2=r-(i%5===0?9:4);
-  line([[cx+Math.cos(a)*r,cy+Math.sin(a)*r],[cx+Math.cos(a)*r2,cy+Math.sin(a)*r2]],ink(i%5===0?.8:.32));
- }
- for(let j=0;j<3;j++){
-  const direction=j%2?-1:1, start=phase*.18*direction+j*2.1;
-  for(let k=0;k<3;k++){
-   const a=start+k*Math.PI*2/3;
-   ctx.beginPath();ctx.arc(cx,cy,R*(.72+j*.21),a,a+(k===0?.68:.24));
-   ctx.strokeStyle=ink(k===0?1:.65);ctx.lineWidth=k===0?2.5:1.5;
-   ctx.shadowColor=ink(.8);ctx.shadowBlur=7;ctx.stroke();ctx.shadowBlur=0;
-  }
- }
+ ctx.beginPath();ctx.arc(cx,cy,R*1.12,0,Math.PI*2);
+ ctx.strokeStyle=ink(.7);ctx.lineWidth=1.5;ctx.stroke();
  const rot=phase*.28,cr=Math.cos(rot),sr=Math.sin(rot),tilt=.72;
  function project(u,v){
   const rad=.61+.23*Math.cos(v);
@@ -296,10 +282,6 @@ function draw(){
   line(pts,ink(.75),.8);
  }
  ctx.shadowBlur=0;
- for(let i=0;i<12;i++){
-  const a=i*Math.PI/6+phase*.18,x=cx+Math.cos(a)*R*.91,y=cy+Math.sin(a)*R*.91;
-  ctx.beginPath();ctx.arc(x,y,i%3===0?2.7:1.5,0,Math.PI*2);ctx.fillStyle=ink(1);ctx.fill();
- }
 }
 function frame(t){if(!previous)previous=t;const dt=Math.min(50,t-previous);previous=t;if(playing&&!document.hidden){phase+=dt*.001*(window.vexonCoreMode==="thinking"?2.2:window.vexonCoreMode==="listening"?1.5:1);draw()}requestAnimationFrame(frame)}
 $('motion').textContent=playing?'Pause':'Start';
@@ -489,7 +471,7 @@ $('voiceChat').onclick=()=>{
  };
  r.onerror=e=>{failed=true;$('modelStatus').textContent='Spracheingabe fehlgeschlagen: '+e.error+'. Prüfe die Mikrofonfreigabe.'};
  r.onend=()=>{
-  $('coreState').textContent='Bereit';voiceActive=false;recognition=null;$('voiceChat').textContent='🎙 Sprechen & senden';updateButtons();
+  $('coreState').textContent='Bereit';voiceActive=false;recognition=null;$('voiceChat').textContent='Sprechen & senden';updateButtons();
   if(!failed&&finalText.trim()&&!generating&&(apiKey||cloudReady)){
    $('prompt').value=[initial,finalText].filter(Boolean).join(' ').trim();void sendChat();
   }else if(!failed)$('modelStatus').textContent='Spracheingabe beendet.';
@@ -513,14 +495,14 @@ const voicePrefsKey='vexon-voice-v1';
 try{
  const p=JSON.parse(localStorage.getItem(voicePrefsKey)||'{}');
  if(p.language&&[...$('voiceLanguage').options].some(o=>o.value===p.language))$('voiceLanguage').value=p.language;
- if(typeof p.auto==='boolean')$('autoSpeak').checked=p.auto;
+ if(p.autoVersion===2 && typeof p.auto==='boolean')$('autoSpeak').checked=p.auto;
  if(p.rate)$('voiceRate').value=p.rate;
  if(p.pitch)$('voicePitch').value=p.pitch;
 }catch{}
 let preferredVoice='';
 try{preferredVoice=JSON.parse(localStorage.getItem(voicePrefsKey)||'{}').voice||''}catch{}
 function saveVoice(){
- try{localStorage.setItem(voicePrefsKey,JSON.stringify({language:$('voiceLanguage').value,voice:preferredVoice,auto:$('autoSpeak').checked,rate:$('voiceRate').value,pitch:$('voicePitch').value}))}catch{}
+ try{localStorage.setItem(voicePrefsKey,JSON.stringify({language:$('voiceLanguage').value,voice:preferredVoice,autoVersion:2,auto:$('autoSpeak').checked,rate:$('voiceRate').value,pitch:$('voicePitch').value}))}catch{}
 }
 function refreshVoices(){
  const lang=effectiveLanguage(),base=lang.split('-')[0].toLowerCase();

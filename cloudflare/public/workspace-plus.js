@@ -154,26 +154,13 @@ document.addEventListener('keydown', e => {
   }
 });
 
-const coreHead = document.querySelector('#corePanel .core-head span');
-const telemetry = document.createElement('div'); telemetry.className = 'core-telemetry';
-telemetry.innerHTML = '<div><span>Modell</span><strong id="coreModel">GPT-OSS 20B</strong></div>' +
-  '<div><span>Sprache</span><strong id="coreLanguage"></strong></div>' +
-  '<div><span>Stimme</span><strong id="coreVoice">Browser</strong></div>';
-$('corePanel').append(telemetry);
 function updateCoreTelemetry() {
   const mode = generating ? 'thinking' : voiceActive ? 'listening' : window.coreSpeaking ? 'speaking' : 'ready';
   window.vexonCoreMode = mode;
   $('corePanel').dataset.mode = mode;
-  coreHead.textContent = ({ thinking: 'Denkt', listening: 'Hört zu', speaking: 'Spricht', ready: 'Bereit' })[mode];
-  $('coreLanguage').textContent = effectiveLanguage();
 }
 new MutationObserver(updateCoreTelemetry).observe($('coreState'), { childList: true, subtree: true, characterData: true });
 $('voiceLanguage').addEventListener('change', updateCoreTelemetry);
-fetch(new URL('api/status', location.href)).then(r => r.ok ? r.json() : null).then(s => {
-  if (!s) return;
-  $('coreVoice').textContent = s.elevenLabs ? 'ElevenLabs' : 'Browser';
-  if (s.model) $('coreModel').textContent = s.model.includes('gpt-oss-20b') ? 'GPT-OSS 20B' : s.model;
-}).catch(() => {});
 
 const previousInlineText = inlineText;
 inlineText = function (parent, text) {

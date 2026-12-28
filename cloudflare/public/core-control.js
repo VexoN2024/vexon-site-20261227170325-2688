@@ -4,15 +4,7 @@ let coreAudio = null, coreAudioUrl = '', coreRequest = null, listenTimer = null;
 const originalStopSpeaking = stopSpeaking;
 const originalSendChat = sendChat;
 
-const voiceMode = document.createElement('button');
-voiceMode.type = 'button';
-voiceMode.textContent = 'Freihändig: aus';
-voiceMode.setAttribute('aria-pressed', 'false');
-$('coreListen').parentElement.append(voiceMode);
-const commandHelp = document.createElement('p');
-commandHelp.className = 'chat-hint';
-commandHelp.textContent = 'Sprachbefehle: „Öffne Einstellungen“, „Öffne Agent“, „Öffne Code Studio“, „Öffne Chat“, „Pausiere Animation“, „Neuer Chat“.';
-$('corePanel').append(commandHelp);
+const voiceMode = $('coreListen');
 const voiceInfo = document.createElement('p');
 voiceInfo.className = 'chat-hint';
 voiceInfo.textContent = 'Sprachausgabe: Browserstimme';
@@ -49,7 +41,7 @@ fetch(new URL('api/status', location.href)).then(r => r.ok ? r.json() : null).th
 function setHandsFree(enabled) {
   handsFree = enabled;
   clearTimeout(listenTimer);
-  voiceMode.textContent = 'Freihändig: ' + (enabled ? 'an' : 'aus');
+  voiceMode.textContent = enabled ? 'Stop' : 'Start';
   voiceMode.setAttribute('aria-pressed', String(enabled));
 }
 function resumeListening() {
@@ -71,7 +63,7 @@ stopSpeaking = function () {
 };
 
 speakAnswer = function (content, force = false) {
-  if (!force && !$('autoSpeak').checked && !handsFree) { resumeListening(); return; }
+  if (!force && !$('autoSpeak').checked) { resumeListening(); return; }
   const clean = String(content).replace(/```[^]*?```/g, ' Codeblock. ')
     .replace(/`([^`]+)`/g, '$1').replace(/[*#_]/g, '').trim();
   if (!clean) { resumeListening(); return; }
@@ -193,7 +185,10 @@ voiceMode.onclick = () => {
       setHandsFree(false); $('coreState').textContent = 'Spracheingabe oder Cloud nicht verfügbar'; return;
     }
     stopSpeaking(); $('voiceChat').click();
-  } else if (recognition) recognition.abort();
+  } else {
+    stopSpeaking();
+    recognition?.abort();
+  }
 };
 $('coreStop').onclick = () => {
   setHandsFree(false); stopSpeaking(); recognition?.abort(); controller?.abort();
