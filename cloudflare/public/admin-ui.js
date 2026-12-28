@@ -1,5 +1,5 @@
 (() => {
-  if (!/^\/admin(?:\/|$)/.test(location.pathname)) return;
+  if (!document.getElementById('adminRoot')) return;
   const api = path => new URL(path, window.VEXON_API_BASE || location.origin + '/');
   const root = document.getElementById('adminRoot') || document.createElement('main');
   root.className = 'auth-gate';
@@ -24,7 +24,7 @@
         $('adminCodeField').hidden = true;
         $('adminSubmit').textContent = '2FA einrichten';
         setupMode = true;
-      }
+      } else $('adminCodeField').hidden = false;
     } catch { say('Admin-Dienst nicht erreichbar.', 'error'); $('adminSubmit').disabled = true; }
   }
   $('adminForm').onsubmit = async event => {
