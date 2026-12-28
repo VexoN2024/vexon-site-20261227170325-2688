@@ -92,7 +92,7 @@ async function handle(request, env) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
-    const allowed = origin === 'https://vexon2024.github.io' || origin === 'https://vexon-core.vexon-core.workers.dev';
+    const allowed = origin === 'https://vexon2024.github.io' || origin === 'https://vexon-core.vexon-core.workers.dev' || origin === 'https://vexon-core.pages.dev';
     const headers = new Headers();
     if (allowed) {
       headers.set('Access-Control-Allow-Origin', origin);
