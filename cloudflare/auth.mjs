@@ -168,8 +168,12 @@ async function authRegister(request, env) {
     return json({ error: 'Bitte gib eine gültige E-Mail-Adresse und ein Passwort mit mindestens 12 Zeichen ein.' }, 400);
   }
   if (!await verifyTurnstile(request, data.turnstileToken, env)) return json({ error: 'Sicherheitsprüfung fehlgeschlagen. Bitte versuche es erneut.' }, 400);
+  const now = Math.floor(Date.now() / 1000);
+  await env.AUTH_DB.prepare(`DELETE FROM auth_users WHERE mfa_enabled=0
+    AND id IN (SELECT user_id FROM auth_pending WHERE expires_at<=?)`).bind(now).run();
+  await env.AUTH_DB.prepare('DELETE FROM auth_pending WHERE expires_at<=?').bind(now).run();
   const salt = randomBytes(16), hash = await passwordHash(password, salt), secret = base32(randomBytes(20));
-  const userId = crypto.randomUUID(), now = Math.floor(Date.now() / 1000);
+  const userId = crypto.randomUUID();
   const totpEncrypted = await encryptTotp(secret, env);
   try {
     await env.AUTH_DB.prepare('INSERT INTO auth_users (id,email,password_salt,password_hash,totp_secret,mfa_enabled,failed_attempts,created_at) VALUES (?,?,?,?,?,0,0,?)')
@@ -273,7 +277,7 @@ export async function handleAuth(request, env, pathname) {
     if (origin && !allowedOrigins.has(origin)) return json({ error: 'Ungültige Anfrage.' }, 403);
   }
   if (pathname === '/api/auth/config' && request.method === 'GET') {
-    return json({ enabled: !!(env.AUTH_DB && env.AUTH_MFA_KEY && env.TURNSTILE_SECRET && env.TURNSTILE_SITE_KEY), turnstileSiteKey: env.TURNSTILE_SITE_KEY || '', githubAvailable: !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) });
+    return json({ enabled: !!(env.AUTH_DB && env.AUTH_MFA_KEY && env.TURNSTILE_SECRET && env.TURNSTILE_SITE_KEY), turnstileSiteKey: env.TURNSTILE_SITE_KEY || '', githubAvailable: false });
   }
   if (pathname === '/api/auth/register' && request.method === 'POST') return authRegister(request, env);
   if (pathname === '/api/auth/2fa/enroll' && request.method === 'POST') return authEnroll(request, env);
