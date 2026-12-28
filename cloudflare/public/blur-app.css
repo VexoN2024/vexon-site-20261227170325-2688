@@ -1,7 +1,7 @@
 .shell #blurView { grid-column: 1; grid-row: 2; min-width: 0; }
 .blur-app {
-  --blur-bg: #111116; --blur-panel: #1b1b23; --blur-border: #343441;
-  --blur-text: #f1f0f8; --blur-muted: #a7a5b6; --blur-accent: #a99cff;
+  --blur-bg: #191816; --blur-panel: #211f1b; --blur-border: #454035;
+  --blur-text: #f3eee4; --blur-muted: #c2b9a9; --blur-accent: #f0aa87;
   background: var(--blur-bg); color: var(--blur-text); min-height: calc(100dvh - 60px);
   border: 1px solid var(--blur-border); border-radius: 20px; overflow: hidden;
   font: 14px/1.5 Inter, system-ui, sans-serif;
@@ -13,17 +13,17 @@
 .blur-brand h2 { margin: 0; font-size: 22px; color: var(--blur-text); }
 .blur-brand p { margin: 3px 0 0; color: var(--blur-muted); font-size: 12px; }
 .blur-app button, .blur-app select, .blur-app input:not([type=range]) {
-  font: inherit; color: var(--blur-text); background: #282832; border: 1px solid #3d3d4a;
+  font: inherit; color: var(--blur-text); background: #302c25; border: 1px solid var(--blur-border);
   border-radius: 9px; padding: 9px 13px;
 }
-.blur-app button:hover { background: #363643; border-color: #726b94; }
-.blur-app .blur-primary { color: #171322; background: var(--blur-accent); border-color: var(--blur-accent); font-weight: 700; }
-.blur-app .blur-primary:hover { background: #c1b6ff; }
+.blur-app button:hover { background: #3a352c; border-color: var(--blur-accent); }
+.blur-app .blur-primary { color: #191816; background: var(--blur-accent); border-color: var(--blur-accent); font-weight: 700; }
+.blur-app .blur-primary:hover { background: #ffbf9e; }
 .blur-app button:disabled { opacity: .48; cursor: not-allowed; }
 .blur-app :focus-visible { outline: 2px solid var(--blur-accent); outline-offset: 3px; }
 .blur-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; min-height: 0; }
 .blur-preview { padding: 18px; min-width: 0; }
-.blur-canvas-wrap { display: grid; place-items: center; position: relative; min-height: 240px; aspect-ratio: 16 / 9; background: #08080b; border: 1px solid var(--blur-border); border-radius: 14px; overflow: hidden; }
+.blur-canvas-wrap { display: grid; place-items: center; position: relative; min-height: 240px; aspect-ratio: 16 / 9; background: #201e1a; border: 1px solid var(--blur-border); border-radius: 14px; overflow: hidden; }
 .blur-canvas-wrap canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
 .blur-empty { position: absolute; text-align: center; color: var(--blur-muted); padding: 18px; pointer-events: none; }
 .blur-empty strong { display: block; color: var(--blur-text); font-size: 18px; margin-bottom: 4px; }
@@ -39,12 +39,12 @@
 .blur-status { min-height: 20px; }
 .blur-footer { padding: 14px 18px; border-top: 1px solid var(--blur-border); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .blur-footer progress { width: min(250px, 100%); accent-color: var(--blur-accent); }
-.blur-footer a, .blur-app a { color: #c5b9ff; }
+.blur-footer a, .blur-app a { color: #ffbf9e; }
 .shell .blur-app button:not(.primary), .shell .blur-app select {
-  color: var(--blur-text); background: #282832; border-color: #3d3d4a;
+  color: var(--blur-text); background: #302c25; border-color: var(--blur-border);
 }
-.shell .blur-app button:not(.primary):hover { background: #363643; border-color: #726b94; }
-.shell .blur-app button.blur-primary:not(.primary) { background: var(--blur-accent); color: #171322; border-color: var(--blur-accent); }
+.shell .blur-app button:not(.primary):hover { background: #3a352c; border-color: var(--blur-accent); }
+.shell .blur-app button.blur-primary:not(.primary) { background: var(--blur-accent); color: #191816; border-color: var(--blur-accent); }
 @media (max-width: 800px) {
   .blur-grid { grid-template-columns: 1fr; }
   .blur-settings { border-left: 0; border-top: 1px solid var(--blur-border); }
